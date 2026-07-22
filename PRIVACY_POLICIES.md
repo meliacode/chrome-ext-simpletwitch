@@ -2,6 +2,8 @@
 
 Effective date: 2026-07-22
 
+---
+
 ## Overview
 
 SimpleTwitch is designed to operate in the browser. It does not collect, transmit, sell, or share personal data with the developer or third parties.
