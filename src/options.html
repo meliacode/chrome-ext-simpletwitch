@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>SimpleTwitch — Options</title>
+        <link rel="stylesheet" href="styles.css" />
+    </head>
+    <body>
+        <main class="stw-page">
+            <header class="stw-hero">
+                <div class="stw-logo" aria-hidden="true">◆</div>
+                <div>
+                    <div class="stw-title-row">
+                        <h1>SimpleTwitch</h1>
+                        <span id="stw-version" class="stw-version"></span>
+                    </div>
+                    <p class="stw-lead" data-i18n="optionsLead"></p>
+                </div>
+            </header>
+
+            <div id="stw-alert" class="stw-alert" role="status" aria-live="polite"></div>
+
+            <section class="stw-card stw-setting-card">
+                <label class="stw-toggle" for="stw-enabled">
+                    <span>
+                        <strong data-i18n="enableTitle"></strong>
+                        <small data-i18n="enableHint"></small>
+                    </span>
+                    <span class="stw-switch">
+                        <input id="stw-enabled" type="checkbox" />
+                        <span aria-hidden="true"></span>
+                    </span>
+                </label>
+            </section>
+
+            <section class="stw-card">
+                <div class="stw-section-head">
+                    <span>
+                        <span class="stw-eyebrow" data-i18n="organization"></span>
+                        <h2 data-i18n="categories"></h2>
+                    </span>
+                    <p data-i18n="categoriesHint"></p>
+                </div>
+
+                <form id="stw-category-form" class="stw-inline-form">
+                    <label class="stw-input-wrap">
+                        <span class="sr-only" data-i18n="categoryName"></span>
+                        <input
+                            id="stw-category-name"
+                            type="text"
+                            maxlength="40"
+                            data-i18n-placeholder="categoryPlaceholder"
+                            autocomplete="off"
+                        />
+                    </label>
+                    <button type="submit" data-i18n="addCategory"></button>
+                </form>
+
+                <ul id="stw-categories-list" class="stw-category-list"></ul>
+            </section>
+
+            <footer><span data-i18n="privacyNote"></span></footer>
+        </main>
+        <script src="options.js"></script>
+    </body>
+</html>
