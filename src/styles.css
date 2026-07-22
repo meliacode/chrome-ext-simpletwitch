@@ -1,3 +1,7 @@
+/**
+ * Design tokens and element defaults.
+ */
+
 :root {
     color-scheme: dark;
     --bg: #0e0e10;
@@ -9,6 +13,7 @@
     --purple: #9147ff;
     --purple-hover: #772ce8;
     --danger: #ff8280;
+
     font-family:
         Inter,
         ui-sans-serif,
@@ -41,6 +46,10 @@ input:focus-visible {
     outline-offset: 2px;
 }
 
+/**
+ * Accessibility utility.
+ */
+
 .sr-only {
     position: absolute;
     width: 1px;
@@ -52,6 +61,10 @@ input:focus-visible {
     white-space: nowrap;
     border: 0;
 }
+
+/**
+ * Options-page shell and hero.
+ */
 
 .stw-page {
     width: min(880px, calc(100% - 40px));
@@ -143,6 +156,10 @@ footer {
     color: var(--danger);
 }
 
+/**
+ * Settings cards and enable toggle.
+ */
+
 .stw-card {
     margin-bottom: 16px;
     padding: 22px;
@@ -215,6 +232,10 @@ footer {
 .stw-switch input:checked + span::after {
     transform: translateX(20px);
 }
+
+/**
+ * Category-management form and list.
+ */
 
 .stw-eyebrow {
     color: #bf94ff;
@@ -335,6 +356,10 @@ footer {
     width: 100%;
 }
 
+/**
+ * Empty category-list state.
+ */
+
 .stw-empty {
     display: grid;
     place-items: center;
@@ -357,11 +382,19 @@ footer {
     max-width: 360px;
 }
 
+/**
+ * Options-page footer.
+ */
+
 footer {
     padding: 10px;
     font-size: 12px;
     text-align: center;
 }
+
+/**
+ * Responsive options-page layout.
+ */
 
 @media (max-width: 640px) {
     .stw-page {

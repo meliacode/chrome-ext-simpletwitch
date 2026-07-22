@@ -1,3 +1,7 @@
+/**
+ * Default settings and storage migration.
+ */
+
 const DEFAULT_SETTINGS = {
     enabled: true,
     categories: [],
@@ -29,6 +33,10 @@ async function initializeStorage() {
     }
 }
 
+/**
+ * Extension lifecycle handlers.
+ */
+
 // Ensures storage exists after install/update and opens setup only for a first installation.
 chrome.runtime.onInstalled.addListener(async ({ reason }) => {
     await initializeStorage();
@@ -40,6 +48,10 @@ chrome.runtime.onInstalled.addListener(async ({ reason }) => {
 
 // Repairs missing defaults when the browser starts without overwriting existing user data.
 chrome.runtime.onStartup.addListener(initializeStorage);
+
+/**
+ * Content-script message handlers.
+ */
 
 // Gives content-script controls a CSP-safe way to open the extension options page.
 chrome.runtime.onMessage.addListener((message) => {

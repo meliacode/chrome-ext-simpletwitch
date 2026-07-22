@@ -1,8 +1,16 @@
+/**
+ * Options-page DOM references.
+ */
+
 const alertElement = document.getElementById('stw-alert');
 const categoriesListElement = document.getElementById('stw-categories-list');
 const categoryFormElement = document.getElementById('stw-category-form');
 const categoryNameElement = document.getElementById('stw-category-name');
 const enabledElement = document.getElementById('stw-enabled');
+
+/**
+ * Localization and user feedback.
+ */
 
 // Resolves an English extension message and falls back to its key when it is missing.
 function getMessage(key, substitutions) {
@@ -31,6 +39,10 @@ function showAlert(text, state = 'success') {
         delete alertElement.dataset.state;
     }, 3500);
 }
+
+/**
+ * Storage access and category data helpers.
+ */
 
 // Reads settings through one normalization point so every caller receives safe defaults.
 function readSettings(callback) {
@@ -78,6 +90,10 @@ function hasDuplicateCategoryName(categories, name, excludedCategoryId = '') {
 function countAssignments(assignments, categoryIdToCount) {
     return Object.values(assignments).filter((id) => id === categoryIdToCount).length;
 }
+
+/**
+ * Category-list rendering and editing.
+ */
 
 // Builds one category row and wires its rename and delete actions to current stored state.
 function createCategoryItem(category, categories, assignments) {
@@ -186,6 +202,10 @@ function renderCategories(categories, assignments) {
         .forEach((category) => categoriesListElement.append(createCategoryItem(category, categories, assignments)));
 }
 
+/**
+ * Form, toggle, and storage event handlers.
+ */
+
 // Saves the global enabled state while leaving categories and assignments untouched.
 enabledElement.addEventListener('change', () => {
     saveSettings(
@@ -218,6 +238,10 @@ categoryFormElement.addEventListener('submit', (event) => {
         });
     });
 });
+
+/**
+ * Options-page initialization.
+ */
 
 // Initializes the localized page and its first settings snapshot.
 localizePage();

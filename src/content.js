@@ -1,5 +1,13 @@
+/**
+ * Route, storage, DOM, and filter constants.
+ */
+
 const FOLLOWING_CHANNELS_PATH = '/directory/following/channels';
+
 const SETTINGS_STORAGE_KEYS = ['enabled', 'categories', 'assignments'];
+const ALL_CHANNELS_FILTER_ID = '__all__';
+const UNASSIGNED_CHANNELS_FILTER_ID = '__unassigned__';
+
 const CHANNEL_CARD_SELECTOR = '.channel-follow-listing--card';
 const USER_CARD_MODAL_SELECTOR = '[data-a-target="user-card-modal"]';
 const FOLLOWING_CHANNELS_HEADER_SELECTOR = '[data-a-target="following-channels-header"]';
@@ -10,12 +18,18 @@ const CATEGORY_SLOT_CLASS = 'simpletwitch-category-slot';
 const HIDDEN_CHANNEL_CARD_CLASS = 'simpletwitch-card-hidden';
 const HIDDEN_SIDEBAR_CHANNEL_CLASS = 'simpletwitch-sidebar-hidden';
 const FILTERED_GRID_CLASS = 'simpletwitch-grid-filtering';
-const ALL_CHANNELS_FILTER_ID = '__all__';
-const UNASSIGNED_CHANNELS_FILTER_ID = '__unassigned__';
+
+/**
+ * Render state shared between the page toolbar and sidebar controls.
+ */
 
 let currentSettings = { enabled: true, categories: [], assignments: {} };
 let activeFilterId = ALL_CHANNELS_FILTER_ID;
 let isRenderScheduled = false;
+
+/**
+ * General localization, route, and category helpers.
+ */
 
 // Resolves an English extension message and falls back to its key when it is missing.
 function getMessage(key, substitutions) {
@@ -69,6 +83,10 @@ function getAssignedCategoryId(channelLogin) {
     const assignedCategoryId = currentSettings.assignments[channelLogin];
     return getValidCategoryIds().has(assignedCategoryId) ? assignedCategoryId : '';
 }
+
+/**
+ * Page-card category controls.
+ */
 
 // Creates one select option using textContent to keep category names inert.
 function createOption(value, label) {
@@ -159,6 +177,10 @@ function renderCards() {
     }
 }
 
+/**
+ * Sidebar filtering controls.
+ */
+
 // Returns the shared option model used by the page toolbar and left-sidebar filters.
 function getFilterOptions() {
     return [
@@ -241,6 +263,10 @@ function renderSidebarFilter() {
     filterSelect.value = activeFilterId;
     filterSelect.disabled = currentSettings.categories.length === 0;
 }
+
+/**
+ * Following Channels page toolbar.
+ */
 
 // Finds a stable insertion point for the page toolbar across Twitch layout experiments.
 function findToolbarAnchor() {
@@ -327,6 +353,10 @@ function renderToolbar() {
     }
     filterSelect.value = activeFilterId;
 }
+
+/**
+ * Filtering and lazy-loading layout.
+ */
 
 // Applies the active category to both the loaded page cards and the currently rendered sidebar channels.
 function applyFilter() {
@@ -443,6 +473,10 @@ function showStatus(text, isError = false) {
     }, 2500);
 }
 
+/**
+ * Render lifecycle and UI cleanup.
+ */
+
 // Removes page-specific injected UI and restores all Twitch cards when leaving the route or disabling the extension.
 function removePageUi() {
     document.getElementById(PAGE_TOOLBAR_ID)?.remove();
@@ -518,6 +552,10 @@ function isExtensionOwnedMutation(mutation) {
         mutation.target.nodeType === Node.ELEMENT_NODE ? mutation.target : mutation.target.parentElement;
     return Boolean(mutationTarget?.closest(`#${PAGE_TOOLBAR_ID}, #${SIDEBAR_FILTER_ID}, .${CATEGORY_SLOT_CLASS}`));
 }
+
+/**
+ * Browser event and storage synchronization.
+ */
 
 // Watches Twitch's SPA and virtualized lists while ignoring mutations produced by SimpleTwitch itself.
 new MutationObserver((mutations) => {
