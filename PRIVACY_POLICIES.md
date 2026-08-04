@@ -25,6 +25,14 @@ This data is used only to render category controls and filters on Twitch's Follo
 
 SimpleTwitch does not use analytics, advertising, network requests to third-party services, or external data collection.
 
-## Changes and contact
+### Changes to This Policy
 
-This policy may be updated when the extension's data handling changes. Questions can be submitted through the repository issue tracker.
+We may update this Privacy Policy from time to time. Any changes will be reflected in the policy published here, with an updated effective date.
+
+### Contact
+
+If you have any questions or concerns about this Privacy Policy, please [contact us through the GitHub issues page](https://github.com/meliacode/chrome-ext-simpletwitch/issues).
+
+---
+
+By using SimpleTube, you agree to this Privacy Policy.

@@ -19,7 +19,7 @@ Run the full local check:
 npm run lint
 ```
 
-For changes that affect the release archive, also run `npm run package` and inspect `dist/releases/simpletwitch-v<version>.zip`. Keep `package.json` and `src/manifest.json` on the same version, and add release-facing changes to `CHANGELOG.md`.
+For changes that affect the release archive, keep `package.json` and `src/manifest.json` on the same version, and add release-facing changes to `CHANGELOG.md`.
 
 Follow the repository's ESLint and Prettier configuration. The CI workflow uses Node.js 22, `npm ci`, a critical-vulnerability audit, and `npm run lint`.
 

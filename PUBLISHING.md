@@ -15,6 +15,8 @@
     npm run lint
     ```
 
+    Fix any reported issues with `npm run lint:fix` before proceeding.
+
 4. Build and inspect the extension archive:
 
     ```bash
@@ -34,8 +36,15 @@ The archive contains the files inside `src/`, including `manifest.json`, service
     git push origin v<version>
     ```
 
-3. In the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole/), select the **SimpleTwitch** listing and upload `dist/releases/simpletwitch-v<version>.zip`.
-4. Update the store description and privacy disclosure if the extension's behavior or permissions changed, add the corresponding changelog notes to **What's new**, and submit the release for review.
+3. In the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole/)
+    1. Select the **SimpleTwitch** listing
+    2. Click **Package** → **Upload new package**.
+    3. Upload `dist/releases/simpletwitch-v<version>.zip`.
+4. Update the store description and privacy disclosure if the extension's behavior or permissions changed
+5. Add the corresponding changelog notes to **What's new**
+6. Submit the release for review.
+
+> Review by Google typically takes a few days. You will receive an email once the extension is published or if changes are requested.
 
 ## Release checklist
 
