@@ -2,7 +2,7 @@
   "type": "module",
   "version": "0.3.2",
   "scripts": {
-    "package": "VERSION=$(node -p \"require('./src/manifest.json').version\") && mkdir -p dist/releases && cd src && zip -r ../dist/releases/simpletwitch-v${VERSION}.zip . --exclude '*.crx' --exclude '.DS_Store'",
+    "package": "VERSION=$(node -p \"require('./src/manifest.json').version\") && cd src && zip -r ../dist/releases/simpletwitch-v${VERSION}.zip . --exclude '*.crx' --exclude '.DS_Store'",
     "lint": "npm run lint:script && npm run lint:format",
     "lint:fix": "npm run lint:script:fix && npm run lint:format:fix",
     "lint:script": "eslint .",
