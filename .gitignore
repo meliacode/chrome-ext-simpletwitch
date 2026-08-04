@@ -12,20 +12,6 @@ logs/
 
 # Chrome extension specifics
 *.pem
-*.key
-*.p12
-*.pfx
-id_rsa*
-id_dsa*
-id_ecdsa*
-id_ed25519*
 *.crx
 *.zip
 *.psd
-dist/releases/SHA256SUMS.txt
-
-# Local secrets
-.env
-.env.*
-!.env.example
-!.env.sample
