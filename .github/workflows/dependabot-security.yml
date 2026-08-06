@@ -20,7 +20,7 @@ jobs:
         id: metadata
         uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
 
-      - name: Allow only npm manifest changes
+      - name: Allow only expected dependency files
         env:
           GH_TOKEN: ${{ github.token }}
           PACKAGE_ECOSYSTEM: ${{ steps.metadata.outputs.package-ecosystem }}
@@ -28,14 +28,22 @@ jobs:
         run: |
           set -euo pipefail
 
-          if [[ "$PACKAGE_ECOSYSTEM" != "npm" ]]; then
-            echo "Unsupported package ecosystem: $PACKAGE_ECOSYSTEM" >&2
-            exit 1
-          fi
+          case "$PACKAGE_ECOSYSTEM" in
+            npm)
+              allowed_files='^(package\.json|package-lock\.json)$'
+              ;;
+            github-actions|github_actions)
+              allowed_files='^\.github/workflows/[^/]+\.ya?ml$'
+              ;;
+            *)
+              echo "Unsupported package ecosystem: $PACKAGE_ECOSYSTEM" >&2
+              exit 1
+              ;;
+          esac
 
           unexpected_files="$({
             gh pr diff "$PR_URL" --name-only
-          } | awk '$0 != "package.json" && $0 != "package-lock.json"')"
+          } | grep -Ev "$allowed_files" || true)"
 
           if [[ -n "$unexpected_files" ]]; then
             echo "Dependabot changed unexpected files:" >&2
