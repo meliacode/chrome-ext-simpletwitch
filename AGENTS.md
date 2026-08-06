@@ -1,38 +1,56 @@
-# SimpleTwitch contributor instructions
+# SimpleTwitch agent instructions
 
-## Purpose
+## Project
 
-SimpleTwitch is a Manifest V3 Chrome extension that helps users organize followed Twitch channels on the **Following Channels** page and in Twitch's followed-channels sidebar.
+- SimpleTwitch is a plain-JavaScript Chrome extension using Manifest V3.
+- It organizes followed Twitch channels into user-defined categories and filters the Following Channels page and sidebar.
+- The extension is local-only: it has no backend, analytics, telemetry, or external API integration.
+- Files under `src/` are loaded directly by Chrome; there is no compilation step.
 
-## Architecture
+## Repository layout
 
-- `src/manifest.json` registers the MV3 service worker, options page, icons, and content assets for `https://www.twitch.tv/*`.
-- `src/background.js` initializes missing local-storage defaults, migrates legacy sync-storage values, and opens options on first install.
-- `src/options.html`, `src/options.js`, and `src/styles.css` provide the category-management UI.
-- `src/content.js` injects category selectors into followed-channel cards, a filter above the Following Channels list, and a shared filter in Twitch's followed-channels sidebar.
-- `src/content.css` styles the injected Twitch-page controls and hides cards excluded by the active category filter.
+- `src/manifest.json`: MV3 permissions, service worker, options page, and Twitch content-script registration.
+- `src/background.js`: storage defaults, legacy sync-to-local migration, and install/update behavior.
+- `src/options.html`, `src/options.js`, `src/styles.css`: category and setting management.
+- `src/content.js`, `src/content.css`: injected controls and filtering on Twitch.
+- `src/_locales/`: extension-facing localized strings.
+- `README.md`, `CHANGELOG.md`, and `PUBLISHING.md`: behavior, release history, and packaging procedure.
 
-## Shared storage contract
+## Development workflow
 
-- `enabled` (`boolean`): whether Twitch-page categorization UI is active.
-- `categories` (`Array<{ id: string, name: string }>`): user-defined categories.
-- `assignments` (`Record<string, string>`): normalized Twitch channel login to category ID.
+- Install locked dependencies with `npm ci`.
+- Run all static checks with `npm run lint`.
+- Apply configured ESLint and Prettier fixes with `npm run lint:fix` when appropriate.
+- Use `node --check src/<file>.js` for a focused JavaScript syntax check.
+- Load `src/` as an unpacked extension from `chrome://extensions/`; reload the extension and refresh Twitch after changes.
+- Build a store archive with `npm run package` only when packaging or release verification is relevant.
 
-The current storage area is `chrome.storage.local`. `background.js` reads the legacy sync keys (`doCategorizeFollowingChannels`, `categories`, and `channelCategoryAssigned`) only to migrate users with missing local values.
+## Chrome extension guardrails
 
-When adding a setting, define its default in `background.js`, expose it in the options page when appropriate, and handle changes in the content script without overwriting existing users' values.
+- Keep the extension on Manifest V3.
+- Ask before adding or broadening `permissions`, `host_permissions`, or content-script match patterns.
+- Preserve the Content Security Policy; do not add remote executable code, `eval`, or equivalent mechanisms.
+- Do not add network calls, analytics, telemetry, or collection of browsing data unless explicitly requested.
+- Treat the background service worker as ephemeral; persist required state in Chrome storage rather than globals.
+- Keep injected DOM and CSS names narrowly scoped to avoid collisions with the host page.
+- Do not edit generated archives under `dist/` unless the task is specifically about a release artifact.
 
-## Conventions
+## Application rules
 
-- Use `chrome.storage.local`; read the values needed for a change before writing and keep the current keys backward compatible. Preserve the legacy migration when altering these settings.
-- Treat Twitch as a single-page application. Make injected controls idempotent and clean them up when the route changes or categorization is disabled. Keep the page and sidebar filters synchronized during navigation.
-- Normalize channel logins to lowercase before using them as assignment keys.
-- Keep DOM selectors narrowly scoped to the Following Channels page or followed-channels sidebar. Twitch markup can change, so safely no-op when an expected element is absent.
-- Preserve the active filter where possible when refreshing injected controls.
+- Use `chrome.storage.local` for current settings and keep the existing storage keys backward compatible.
+- Preserve migration of the legacy sync keys in `background.js`; never overwrite an existing local value during migration.
+- Current keys are `enabled`, `categories`, and `assignments`.
+- When adding a setting, define its default, expose it in the options UI when appropriate, and react to changes without resetting existing users.
+- Normalize Twitch channel logins to lowercase before using them as assignment keys.
+- Treat Twitch as a single-page application. Inject controls idempotently and clean up state when routes or settings change.
+- Keep the page and sidebar filters synchronized and preserve the active filter where possible.
+- Scope selectors carefully and safely no-op when Twitch markup does not contain an expected element.
+- Preserve Twitch progressive loading when filtering hides cards.
 
-## Validation and packaging
+## Validation and release hygiene
 
-- Load `src/` through `chrome://extensions/` with Developer mode enabled, then refresh Twitch after content-script changes.
-- Run `npm run lint` before releasing. `node --check src/<file>.js` is useful for a focused syntax check.
-- Run `npm run package` to build `simpletwitch-v<manifest-version>.zip`; the archive must contain the files inside `src/`, not a parent `src` directory.
-- Keep `package.json` and `src/manifest.json` on the same semantic version, and record each release in `CHANGELOG.md`.
+- Run `npm run lint` after code or documentation changes covered by the formatter.
+- Manually test affected behavior on Twitch, including SPA navigation, dynamically loaded cards, sidebar filtering, and persistence when relevant.
+- For releases, keep `package.json` and `src/manifest.json` on the same semantic version and update `CHANGELOG.md`.
+- The package must contain the contents of `src/`, not a parent `src` directory.
+- Keep changes focused and avoid unrelated refactors.
