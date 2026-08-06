@@ -53,7 +53,7 @@ Category selectors appear at the top-right of followed-channel cards so they do 
 4. Run the checks and create a store-ready archive when needed:
 
     ```bash
-    npm install
+    npm ci
     npm run lint
     npm run package
     ```
