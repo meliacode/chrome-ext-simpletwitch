@@ -8,11 +8,12 @@ SimpleTwitch is a Chrome extension for organizing the channels you follow on Twi
 - Assign a category to each followed Twitch channel from its channel card.
 - Filter the Following Channels page by category, show all channels, or show unassigned channels.
 - Filter the Followed Channels list in Twitch's left sidebar from any Twitch page.
+- Hide Live Channels, Recommended Categories, and Viewers Also Watch independently from **Options → Twitch sidebar**.
 - Process additional channel cards as Twitch lazy-loads or recycles them during scrolling.
 - Load additional batches on the Following Channels page automatically while a category filter is active.
 - Hide per-card category selectors until at least one category has been created.
 - Keep categories and assignments locally in the browser; no account or external service is required.
-- Use an English-only interface that works regardless of Twitch's selected language or theme.
+- Use an English interface that follows Twitch's theme.
 
 ## Installation
 
@@ -28,7 +29,7 @@ For a local build, follow the development instructions below.
 4. Select a category on a channel card to assign it.
 5. Use the filter above the channel list or in Twitch's left sidebar to show a category, all channels, or unassigned channels.
 
-Category selectors appear at the top-right of followed-channel cards so they do not overlap Twitch's native actions. The toolbar shows a loading message while Twitch adds batches, then reports how many loaded channels match the filter.
+Category selectors appear at the top-right of followed-channel cards so they do not overlap Twitch's native actions. As Twitch loads more batches, matching channels appear in the grid while the page stays in place. The toolbar reports the final count after loading finishes.
 
 ## How it works
 
@@ -53,6 +54,7 @@ Category selectors appear at the top-right of followed-channel cards so they do 
 
     ```bash
     npm ci
+    node --test
     npm run lint
     npm run package
     ```
@@ -63,14 +65,18 @@ The package command creates `dist/releases/simpletwitch-v<version>.zip`. The arc
 
 ```text
 src/
-├── manifest.json  # Manifest V3 configuration and Twitch content-script match
-├── background.js  # Initializes storage defaults and opens options after install/update
-├── content.js     # Injects category controls and applies Following Channels filters
-├── content.css    # Styles injected Twitch controls
-├── _locales/      # English extension interface strings
-├── options.html   # Options-page markup
-├── options.js     # Category and setting management
-└── styles.css     # Options-page styles
+├── manifest.json           # Manifest V3 configuration and Twitch content-script match
+├── background.js           # Defaults, migration, queued writes, and extension lifecycle
+├── assignmentStorage.js    # Shared assignment chunk format and storage readers
+├── i18n.js                 # Shared localization helpers
+├── content.js              # Twitch category controls and filters
+├── content.css             # Styles for injected Twitch controls
+├── followingPagination.js  # Background loading for the Following Channels page
+├── _locales/               # English extension interface strings
+├── options.html            # Options-page markup
+├── options.js              # Category and setting management
+├── options.css             # Options-page component styles
+└── styles.css              # Shared options-page styles
 ```
 
 ## Privacy
