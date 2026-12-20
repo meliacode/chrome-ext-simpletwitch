@@ -76,7 +76,7 @@ No dedicated extension account or test credentials are required. A Twitch accoun
 
 ## Listing assets
 
-- `../assets/screenshot-01-options.png` — category management (1280×800)
+- `../assets/screenshot-01-options.png` — category management and sidebar settings (1280×800)
 - `../assets/screenshot-02-twitch-all-channels.png` — assignments and all-channel view (1280×800)
-- `../assets/screenshot-03-twitch-coding-filter.png` — synchronized Coding filter (1280×800)
+- `../assets/screenshot-03-twitch-gaming-filter.png` — synchronized Gaming filter on the page and in the sidebar (1280×800)
 - `../assets/promo-small-440x280.png` — required small promotional image (440×280)
