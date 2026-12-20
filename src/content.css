@@ -9,18 +9,19 @@
 
 .simpletwitch-preloading {
     overflow-anchor: none;
+    scrollbar-color: transparent transparent;
 }
 
-/* Preserve Twitch's grid for pagination while keeping the active filter applied. */
+/* Keep the native grid height while grouping the matching cards at the top. */
 .simpletwitch-preloading .simpletwitch-card-hidden {
     display: revert !important;
     visibility: hidden;
+    order: 1;
 }
 
-.simpletwitch-preloading .simpletwitch-toolbar {
-    position: sticky;
-    z-index: 3;
-    top: 0;
+.simpletwitch-preloading .simpletwitch-pagination-pinned,
+.simpletwitch-preloading .channel-follow-listing--card:not(.simpletwitch-card-hidden) {
+    translate: 0 var(--simpletwitch-pagination-offset, 0px);
 }
 
 /**

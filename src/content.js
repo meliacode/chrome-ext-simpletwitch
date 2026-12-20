@@ -22,6 +22,8 @@ const CHANNEL_LOAD_IDLE_MS = 6000;
 const PAGINATION_PROBE_MS = 120;
 const PAGINATION_TRIGGER_SELECTOR = '.scrollable-trigger__wrapper';
 const PRELOADING_CLASS = 'simpletwitch-preloading';
+const PINNED_CONTENT_CLASS = 'simpletwitch-pagination-pinned';
+const SCROLL_OFFSET_PROPERTY = '--simpletwitch-pagination-offset';
 
 /**
  * Render state shared between the page toolbar and sidebar controls.
@@ -391,7 +393,7 @@ function applyFilter() {
 
     const channelList = loadedChannelCards[0]?.parentElement;
     const paginationTrigger = channelList?.parentElement?.querySelector(`:scope > ${PAGINATION_TRIGGER_SELECTOR}`);
-    updateChannelLoading(paginationTrigger, loadedChannelLogins);
+    updateChannelLoading(channelList, paginationTrigger, loadedChannelLogins);
 
     const channelCountSummary = document.querySelector(`#${PAGE_TOOLBAR_ID} .simpletwitch-summary`);
     if (channelCountSummary) {
@@ -416,16 +418,39 @@ function applyFilter() {
     }
 }
 
+// Keep the headings and controls in place as Twitch scrolls its own list beneath them.
+function pinFollowingContent(loading) {
+    const { channelList, scroller } = loading;
+    const pinnedContent = [];
+
+    for (let element = channelList; element && element !== scroller; element = element.parentElement) {
+        for (let sibling = element.previousElementSibling; sibling; sibling = sibling.previousElementSibling) {
+            sibling.classList.add(PINNED_CONTENT_CLASS);
+            pinnedContent.push(sibling);
+        }
+    }
+
+    loading.pinnedContent = pinnedContent;
+    loading.syncScrollOffset = () => {
+        scroller.style.setProperty(SCROLL_OFFSET_PROPERTY, `${scroller.scrollTop - loading.previousTop}px`);
+    };
+    scroller.addEventListener('scroll', loading.syncScrollOffset, { passive: true });
+    scroller.classList.add(PRELOADING_CLASS);
+    loading.syncScrollOffset();
+}
+
 // Briefly back up on a retry so Twitch's trigger can leave and reenter the viewport.
 function requestNextChannelBatch(loading, retry = false) {
     const { trigger, scroller } = loading;
     if (retry) {
         scroller.scrollBy({ top: -400, behavior: 'instant' });
+        loading.syncScrollOffset();
     }
 
     loading.scrollTimer = window.setTimeout(() => {
         if (isFollowingPage() && trigger.isConnected && !document.hidden) {
             (trigger.firstElementChild || trigger).scrollIntoView({ block: 'end', behavior: 'instant' });
+            loading.syncScrollOffset();
         }
     }, PAGINATION_PROBE_MS);
 }
@@ -438,9 +463,21 @@ function clearChannelLoadTimers(loading) {
 
 function finishChannelLoading(loading) {
     clearChannelLoadTimers(loading);
-    loading.scroller.classList.remove(PRELOADING_CLASS);
-    if (isFollowingPage() && loading.scroller.isConnected && loading.previousTop !== undefined) {
-        loading.scroller.scrollTo({ top: loading.previousTop, behavior: 'instant' });
+    const { scroller, syncScrollOffset, pinnedContent } = loading;
+    if (!syncScrollOffset) {
+        return;
+    }
+
+    scroller.removeEventListener('scroll', syncScrollOffset);
+    scroller.classList.remove(PRELOADING_CLASS);
+    scroller.style.removeProperty(SCROLL_OFFSET_PROPERTY);
+    for (const element of pinnedContent) {
+        element.classList.remove(PINNED_CONTENT_CLASS);
+    }
+    loading.syncScrollOffset = undefined;
+    loading.pinnedContent = undefined;
+    if (isFollowingPage() && scroller.isConnected) {
+        scroller.scrollTo({ top: loading.previousTop, behavior: 'instant' });
     }
     loading.previousTop = undefined;
 }
@@ -453,7 +490,7 @@ function stopChannelLoading() {
 }
 
 // Tracks new channel logins instead of DOM nodes, so recycled cards can also advance pagination.
-function updateChannelLoading(trigger, loadedLogins) {
+function updateChannelLoading(channelList, trigger, loadedLogins) {
     if (!trigger || activeFilterId === ALL_CHANNELS_FILTER_ID) {
         stopChannelLoading();
         return;
@@ -463,13 +500,13 @@ function updateChannelLoading(trigger, loadedLogins) {
         return;
     }
 
-    if (channelLoading?.trigger !== trigger) {
+    if (channelLoading?.trigger !== trigger || channelLoading.channelList !== channelList) {
         stopChannelLoading();
         const scroller = trigger.closest('[data-a-target="root-scroller"]');
         if (!scroller) {
             return;
         }
-        channelLoading = { trigger, scroller, seenLogins: new Set() };
+        channelLoading = { channelList, trigger, scroller, seenLogins: new Set() };
     }
 
     const loading = channelLoading;
@@ -483,9 +520,11 @@ function updateChannelLoading(trigger, loadedLogins) {
     }
 
     clearChannelLoadTimers(loading);
-    loading.previousTop ??= loading.scroller.scrollTop;
+    if (loading.previousTop === undefined) {
+        loading.previousTop = loading.scroller.scrollTop;
+        pinFollowingContent(loading);
+    }
     loading.paused = false;
-    loading.scroller.classList.add(PRELOADING_CLASS);
     requestNextChannelBatch(loading);
     loading.retryTimer = window.setTimeout(() => {
         if (isFollowingPage() && trigger.isConnected && !document.hidden) {
