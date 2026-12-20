@@ -6,6 +6,7 @@ const alertElement = document.getElementById('stw-alert');
 const categoriesListElement = document.getElementById('stw-categories-list');
 const categoryFormElement = document.getElementById('stw-category-form');
 const categoryNameElement = document.getElementById('stw-category-name');
+const sidebarSettingInputs = [...document.querySelectorAll('[data-sidebar-setting]')];
 
 /**
  * Localization and user feedback.
@@ -229,6 +230,19 @@ categoryFormElement.addEventListener('submit', (event) => {
     });
 });
 
+for (const input of sidebarSettingInputs) {
+    const key = input.dataset.sidebarSetting;
+    input.addEventListener('change', async () => {
+        try {
+            await chrome.storage.local.set({ [key]: input.checked });
+        } catch (error) {
+            showAlert(error.message, 'error');
+            const stored = await chrome.storage.local.get(key);
+            input.checked = stored[key] === true;
+        }
+    });
+}
+
 /**
  * Options-page initialization.
  */
@@ -240,9 +254,31 @@ readSettings(({ categories, assignments }) => {
     renderCategories(categories, assignments);
 });
 
+// Missing sidebar preferences default to showing Twitch's sections.
+chrome.storage.local.get(
+    sidebarSettingInputs.map((input) => input.dataset.sidebarSetting),
+    (stored) => {
+        for (const input of sidebarSettingInputs) {
+            input.checked = stored[input.dataset.sidebarSetting] === true;
+            input.disabled = false;
+        }
+    }
+);
+
 // Keeps multiple open options pages synchronized unless the user is actively renaming a category.
 chrome.storage.onChanged.addListener((changes, areaName) => {
-    if (areaName !== 'local' || !['categories', 'assignments'].some((key) => changes[key])) {
+    if (areaName !== 'local') {
+        return;
+    }
+
+    for (const input of sidebarSettingInputs) {
+        const change = changes[input.dataset.sidebarSetting];
+        if (change) {
+            input.checked = change.newValue === true;
+        }
+    }
+
+    if (!changes.categories && !changes.assignments) {
         return;
     }
 

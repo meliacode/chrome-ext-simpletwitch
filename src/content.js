@@ -4,7 +4,12 @@
 
 const FOLLOWING_CHANNELS_PATH = '/directory/following/channels';
 
-const SETTINGS_STORAGE_KEYS = ['categories', 'assignments'];
+const SIDEBAR_VISIBILITY_CLASSES = {
+    hideSidebarLiveChannels: 'simpletwitch-hide-sidebar-live',
+    hideSidebarRecommendedCategories: 'simpletwitch-hide-sidebar-categories',
+    hideSidebarViewerRecommendations: 'simpletwitch-hide-sidebar-viewer-recommendations',
+};
+const SETTINGS_STORAGE_KEYS = ['categories', 'assignments', ...Object.keys(SIDEBAR_VISIBILITY_CLASSES)];
 const ALL_CHANNELS_FILTER_ID = '__all__';
 const UNASSIGNED_CHANNELS_FILTER_ID = '__unassigned__';
 
@@ -602,6 +607,9 @@ function loadSettings(callback) {
                     ? storedSettings.assignments
                     : {},
         };
+        for (const [key, className] of Object.entries(SIDEBAR_VISIBILITY_CLASSES)) {
+            document.documentElement.classList.toggle(className, storedSettings[key] === true);
+        }
         callback();
     });
 }

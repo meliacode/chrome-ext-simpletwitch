@@ -41,6 +41,11 @@
   "deleteCategoryImpact": {
     "message": "Impact: deleting a category also removes its followed-channel assignments."
   },
+  "sidebarOptionsTitle": { "message": "Twitch sidebar" },
+  "sidebarOptionsDescription": { "message": "Choose which sections to hide from Twitch’s left sidebar." },
+  "hideSidebarLiveChannels": { "message": "Hide Live Channels" },
+  "hideSidebarRecommendedCategories": { "message": "Hide Recommended Categories" },
+  "hideSidebarViewerRecommendations": { "message": "Hide Viewers Also Watch on channel pages" },
   "filterLabel": { "message": "Filter" },
   "allCategories": { "message": "All channels" },
   "unassigned": { "message": "Unassigned" },

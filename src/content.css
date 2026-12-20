@@ -7,6 +7,19 @@
     display: none !important;
 }
 
+/* Use Twitch's accessible section names within the sidebar only. */
+.simpletwitch-hide-sidebar-live
+    [data-test-selector='side-nav']
+    .side-nav-section:is([aria-label='Live Channels' i], [aria-label='Chaînes en direct' i]),
+.simpletwitch-hide-sidebar-categories
+    [data-test-selector='side-nav']
+    .side-nav-section:is([aria-label='Recommended Categories' i], :has(a[href^='/directory/category/'])),
+.simpletwitch-hide-sidebar-viewer-recommendations
+    [data-test-selector='side-nav']
+    .side-nav-section:is([aria-label$=' Viewers Also Watch' i], [aria-label*=' regardent aussi' i]) {
+    display: none !important;
+}
+
 .simpletwitch-preloading {
     overflow-anchor: none;
     scrollbar-color: transparent transparent;
