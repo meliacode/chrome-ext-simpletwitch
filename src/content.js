@@ -26,8 +26,6 @@ const TWITCH_SELECTORS = {
     followedSidebarHeader: '.followed-side-nav-header',
     expandedSidebarHeader: '[data-a-target="side-nav-header-expanded"]',
     sidebarCard: '.side-nav-card',
-    paginationTrigger: ':scope > .scrollable-trigger__wrapper',
-    rootScroller: '[data-a-target="root-scroller"]',
 };
 
 const ELEMENT_ATTRIBUTE = 'data-stw-element';
@@ -60,22 +58,16 @@ const STYLE_CLASSES = {
 const STATE_ATTRIBUTES = {
     hiddenChannelCard: 'data-stw-hidden-channel-card',
     hiddenSidebarChannel: 'data-stw-hidden-sidebar-channel',
-    preloading: 'data-stw-preloading',
-    pinnedContent: 'data-stw-pagination-pinned',
 };
-const CHANNEL_LOAD_RETRY_MS = 1500;
-const CHANNEL_LOAD_IDLE_MS = 6000;
-const PAGINATION_PROBE_MS = 120;
-const SCROLL_OFFSET_PROPERTY = '--simpletwitch-pagination-offset';
 
 /**
  * Render state shared between the page toolbar and sidebar controls.
  */
 
-let currentSettings = { categories: [], assignments: {} };
+let currentSettings = { categories: [], categoryIds: new Set(), assignments: {} };
 let activeFilterId = ALL_CHANNELS_FILTER_ID;
 let isRenderScheduled = false;
-let channelLoading;
+const pagination = globalThis.createFollowingPagination(isFollowingPage, scheduleRender);
 
 /**
  * General localization, route, and category helpers.
@@ -86,6 +78,7 @@ function getMessage(key, substitutions) {
     return chrome.i18n.getMessage(key, substitutions) || key;
 }
 
+// Builds a selector for a SimpleTwitch element role.
 function elementSelector(element) {
     return `[${ELEMENT_ATTRIBUTE}="${element}"]`;
 }
@@ -99,47 +92,43 @@ function isFollowingPage() {
     return window.location.pathname.replace(/\/$/, '') === FOLLOWING_CHANNELS_PATH;
 }
 
-// Returns a display-only sorted copy so storage order is never mutated by rendering.
-function getSortedCategories() {
-    return [...currentSettings.categories].sort((firstCategory, secondCategory) =>
-        firstCategory.name.localeCompare(secondCategory.name, undefined, { sensitivity: 'base' })
-    );
-}
-
-// Builds the valid category-id set used to ignore assignments left behind by deleted categories.
-function getValidCategoryIds() {
-    return new Set(currentSettings.categories.map(({ id }) => id));
-}
-
-// Extracts a language-independent Twitch login from a followed-channel card link.
-function getChannelLoginFromCard(channelCard) {
-    const candidateLinks = channelCard.querySelectorAll(TWITCH_SELECTORS.channelLink);
-
-    for (const candidateLink of candidateLinks) {
-        try {
-            const channelUrl = new URL(candidateLink.href, window.location.origin);
-            const pathSegments = channelUrl.pathname.split('/').filter(Boolean);
-
-            if (channelUrl.hostname === 'www.twitch.tv' && pathSegments.length === 1) {
-                return decodeURIComponent(pathSegments[0]).toLocaleLowerCase('en-US');
-            }
-        } catch {
-            // Ignore malformed links injected by Twitch experiments.
+// Extracts a login only from a Twitch link with a single path segment.
+function getChannelLoginFromLink(channelLink) {
+    try {
+        const channelUrl = new URL(channelLink.href, window.location.origin);
+        const pathSegments = channelUrl.pathname.split('/').filter(Boolean);
+        if (channelUrl.hostname === window.location.hostname && pathSegments.length === 1) {
+            return decodeURIComponent(pathSegments[0]).toLocaleLowerCase('en-US');
         }
+    } catch {
+        // Twitch can render links whose paths are not valid encoded channel logins.
     }
-
     return '';
 }
 
-// Returns the cards currently loaded by Twitch; later lazy-loaded cards are discovered on the next render.
+// Finds the login from the links Twitch provides in the native channel card.
+function getChannelLoginFromCard(channelCard) {
+    for (const link of channelCard.querySelectorAll(TWITCH_SELECTORS.channelLink)) {
+        const login = getChannelLoginFromLink(link);
+        if (login) {
+            return login;
+        }
+    }
+    return '';
+}
+
+// Resolves each loaded card's login once per render for its selector and filter.
 function getLoadedChannelCards() {
-    return [...document.querySelectorAll(TWITCH_SELECTORS.channelCard)];
+    return [...document.querySelectorAll(TWITCH_SELECTORS.channelCard)].map((channelCard) => ({
+        channelCard,
+        channelLogin: getChannelLoginFromCard(channelCard),
+    }));
 }
 
 // Returns a channel's assigned category only while that category still exists.
 function getAssignedCategoryId(channelLogin) {
     const assignedCategoryId = currentSettings.assignments[channelLogin];
-    return getValidCategoryIds().has(assignedCategoryId) ? assignedCategoryId : '';
+    return currentSettings.categoryIds.has(assignedCategoryId) ? assignedCategoryId : '';
 }
 
 /**
@@ -174,7 +163,7 @@ function createCategorySelect(channelLogin) {
     categorySelect.setAttribute('aria-label', getMessage('categoryForChannel', channelLogin));
     categorySelect.append(createOption('', getMessage('unassigned')));
 
-    for (const category of getSortedCategories()) {
+    for (const category of currentSettings.categories) {
         categorySelect.append(createOption(category.id, category.name));
     }
 
@@ -184,7 +173,7 @@ function createCategorySelect(channelLogin) {
 }
 
 // Hydrates every currently loaded card and removes selectors entirely when no category exists.
-function renderCards() {
+function renderCards(loadedCards) {
     if (currentSettings.categories.length === 0) {
         document
             .querySelectorAll(elementSelector(ELEMENTS.categorySlot))
@@ -192,11 +181,10 @@ function renderCards() {
         return;
     }
 
-    const expectedCategoryIds = ['', ...getSortedCategories().map(({ id }) => id)];
+    const expectedCategoryIds = ['', ...currentSettings.categories.map(({ id }) => id)];
 
-    for (const channelCard of getLoadedChannelCards()) {
+    for (const { channelCard, channelLogin } of loadedCards) {
         const userCardModal = channelCard.querySelector(TWITCH_SELECTORS.userCard);
-        const channelLogin = getChannelLoginFromCard(channelCard);
 
         if (!userCardModal || !channelLogin) {
             continue;
@@ -235,9 +223,23 @@ function renderCards() {
 function getFilterOptions() {
     return [
         { id: ALL_CHANNELS_FILTER_ID, name: getMessage('allCategories') },
-        ...getSortedCategories(),
+        ...currentSettings.categories,
         { id: UNASSIGNED_CHANNELS_FILTER_ID, name: getMessage('unassigned') },
     ];
+}
+
+// Updates either filter without rebuilding its dropdown while categories are unchanged.
+function syncFilterSelect(select) {
+    const options = getFilterOptions();
+    if (!options.some(({ id }) => id === activeFilterId)) {
+        activeFilterId = ALL_CHANNELS_FILTER_ID;
+    }
+    const signature = JSON.stringify(options);
+    if (select.dataset.stwSignature !== signature) {
+        select.replaceChildren(...options.map(({ id, name }) => createOption(id, name)));
+        select.dataset.stwSignature = signature;
+    }
+    select.value = activeFilterId;
 }
 
 // Locates Twitch's followed-channel sidebar section without relying on visible translated labels.
@@ -251,17 +253,6 @@ function getSidebarSection() {
 function getSidebarChannelLinks() {
     const sidebarSection = getSidebarSection();
     return sidebarSection ? [...sidebarSection.querySelectorAll(TWITCH_SELECTORS.followedSidebarLink)] : [];
-}
-
-// Extracts a normalized channel login from a Twitch sidebar link.
-function getChannelLoginFromLink(channelLink) {
-    try {
-        const channelUrl = new URL(channelLink.href, window.location.origin);
-        const pathSegments = channelUrl.pathname.split('/').filter(Boolean);
-        return pathSegments.length === 1 ? decodeURIComponent(pathSegments[0]).toLocaleLowerCase('en-US') : '';
-    } catch {
-        return '';
-    }
 }
 
 // Creates the compact filter control inserted below Twitch's followed-channel sidebar header.
@@ -302,18 +293,8 @@ function renderSidebarFilter() {
 
     sidebarFilter.hidden = !sidebarSection.querySelector(TWITCH_SELECTORS.expandedSidebarHeader);
 
-    const filterOptions = getFilterOptions();
-    if (!filterOptions.some(({ id }) => id === activeFilterId)) {
-        activeFilterId = ALL_CHANNELS_FILTER_ID;
-    }
-
     const filterSelect = sidebarFilter.querySelector(elementSelector(ELEMENTS.sidebarSelect));
-    const optionSignature = filterOptions.map(({ id, name }) => `${id}:${name}`).join('|');
-    if (filterSelect.dataset.stwSignature !== optionSignature) {
-        filterSelect.replaceChildren(...filterOptions.map(({ id, name }) => createOption(id, name)));
-        filterSelect.dataset.stwSignature = optionSignature;
-    }
-    filterSelect.value = activeFilterId;
+    syncFilterSelect(filterSelect);
     filterSelect.disabled = currentSettings.categories.length === 0;
 }
 
@@ -398,60 +379,49 @@ function renderToolbar() {
         toolbarAnchor.insertAdjacentElement('afterend', toolbar);
     }
 
-    const filterOptions = getFilterOptions();
-    if (!filterOptions.some(({ id }) => id === activeFilterId)) {
-        activeFilterId = ALL_CHANNELS_FILTER_ID;
-    }
-
-    const filterSelect = toolbar.querySelector(elementSelector(ELEMENTS.filterSelect));
-    const optionSignature = filterOptions.map(({ id, name }) => `${id}:${name}`).join('|');
-    if (filterSelect.dataset.stwSignature !== optionSignature) {
-        filterSelect.replaceChildren(...filterOptions.map(({ id, name }) => createOption(id, name)));
-        filterSelect.dataset.stwSignature = optionSignature;
-    }
-    filterSelect.value = activeFilterId;
+    syncFilterSelect(toolbar.querySelector(elementSelector(ELEMENTS.filterSelect)));
 }
 
 /**
  * Filtering and lazy-loading layout.
  */
 
+// Shares the category match rules between the Following page and the sidebar.
+function matchesActiveFilter(channelLogin) {
+    if (activeFilterId === ALL_CHANNELS_FILTER_ID) {
+        return true;
+    }
+    const categoryId = getAssignedCategoryId(channelLogin);
+    return activeFilterId === UNASSIGNED_CHANNELS_FILTER_ID ? !categoryId : categoryId === activeFilterId;
+}
+
 // Applies the active category to both the loaded page cards and the currently rendered sidebar channels.
-function applyFilter() {
+function applyFilter(loadedCards = isFollowingPage() ? getLoadedChannelCards() : []) {
     let visibleChannelCount = 0;
     let loadedChannelCount = 0;
-    const loadedChannelCards = isFollowingPage() ? getLoadedChannelCards() : [];
 
     const loadedChannelLogins = new Set();
 
-    for (const channelCard of loadedChannelCards) {
-        const channelLogin = getChannelLoginFromCard(channelCard);
+    for (const { channelCard, channelLogin } of loadedCards) {
         if (!channelLogin) {
             continue;
         }
 
-        const assignedCategoryId = getAssignedCategoryId(channelLogin);
-        const shouldShowChannel =
-            activeFilterId === ALL_CHANNELS_FILTER_ID ||
-            (activeFilterId === UNASSIGNED_CHANNELS_FILTER_ID
-                ? !assignedCategoryId
-                : assignedCategoryId === activeFilterId);
+        const shouldShowChannel = matchesActiveFilter(channelLogin);
         channelCard.toggleAttribute(STATE_ATTRIBUTES.hiddenChannelCard, !shouldShowChannel);
         loadedChannelLogins.add(channelLogin);
         loadedChannelCount += 1;
         visibleChannelCount += Number(shouldShowChannel);
     }
 
-    const channelList = loadedChannelCards[0]?.parentElement;
-    const paginationTrigger = channelList?.parentElement?.querySelector(TWITCH_SELECTORS.paginationTrigger);
-    updateChannelLoading(channelList, paginationTrigger, loadedChannelLogins);
+    const channelList = loadedCards[0]?.channelCard.parentElement;
+    pagination.update(channelList, loadedChannelLogins, activeFilterId !== ALL_CHANNELS_FILTER_ID);
 
     const channelCountSummary = document.querySelector(elementSelector(ELEMENTS.summary));
     if (channelCountSummary) {
-        const summaryText =
-            channelLoading?.previousTop !== undefined
-                ? getMessage('loadingChannels')
-                : getMessage('channelCount', [String(visibleChannelCount), String(loadedChannelCount)]);
+        const summaryText = pagination.isLoading
+            ? getMessage('loadingChannels')
+            : getMessage('channelCount', [String(visibleChannelCount), String(loadedChannelCount)]);
         if (channelCountSummary.textContent !== summaryText) {
             channelCountSummary.textContent = summaryText;
         }
@@ -459,135 +429,11 @@ function applyFilter() {
 
     for (const channelLink of getSidebarChannelLinks()) {
         const channelLogin = getChannelLoginFromLink(channelLink);
-        const assignedCategoryId = getAssignedCategoryId(channelLogin);
-        const shouldShowChannel =
-            activeFilterId === ALL_CHANNELS_FILTER_ID ||
-            (activeFilterId === UNASSIGNED_CHANNELS_FILTER_ID
-                ? !assignedCategoryId
-                : assignedCategoryId === activeFilterId);
+        const shouldShowChannel = matchesActiveFilter(channelLogin);
         channelLink
             .closest(TWITCH_SELECTORS.sidebarCard)
             ?.toggleAttribute(STATE_ATTRIBUTES.hiddenSidebarChannel, !shouldShowChannel);
     }
-}
-
-// Keep the headings and controls in place as Twitch scrolls its own list beneath them.
-function pinFollowingContent(loading) {
-    const { channelList, scroller } = loading;
-    const pinnedContent = [];
-
-    for (let element = channelList; element && element !== scroller; element = element.parentElement) {
-        for (let sibling = element.previousElementSibling; sibling; sibling = sibling.previousElementSibling) {
-            sibling.setAttribute(STATE_ATTRIBUTES.pinnedContent, '');
-            pinnedContent.push(sibling);
-        }
-    }
-
-    loading.pinnedContent = pinnedContent;
-    loading.syncScrollOffset = () => {
-        scroller.style.setProperty(SCROLL_OFFSET_PROPERTY, `${scroller.scrollTop - loading.previousTop}px`);
-    };
-    scroller.addEventListener('scroll', loading.syncScrollOffset, { passive: true });
-    scroller.setAttribute(STATE_ATTRIBUTES.preloading, '');
-    loading.syncScrollOffset();
-}
-
-// Briefly back up on a retry so Twitch's trigger can leave and reenter the viewport.
-function requestNextChannelBatch(loading, retry = false) {
-    const { trigger, scroller } = loading;
-    if (retry) {
-        scroller.scrollBy({ top: -400, behavior: 'instant' });
-        loading.syncScrollOffset();
-    }
-
-    loading.scrollTimer = window.setTimeout(() => {
-        if (isFollowingPage() && trigger.isConnected && !document.hidden) {
-            (trigger.firstElementChild || trigger).scrollIntoView({ block: 'end', behavior: 'instant' });
-            loading.syncScrollOffset();
-        }
-    }, PAGINATION_PROBE_MS);
-}
-
-function clearChannelLoadTimers(loading) {
-    window.clearTimeout(loading.scrollTimer);
-    window.clearTimeout(loading.retryTimer);
-    window.clearTimeout(loading.idleTimer);
-}
-
-function finishChannelLoading(loading) {
-    clearChannelLoadTimers(loading);
-    const { scroller, syncScrollOffset, pinnedContent } = loading;
-    if (!syncScrollOffset) {
-        return;
-    }
-
-    scroller.removeEventListener('scroll', syncScrollOffset);
-    scroller.removeAttribute(STATE_ATTRIBUTES.preloading);
-    scroller.style.removeProperty(SCROLL_OFFSET_PROPERTY);
-    for (const element of pinnedContent) {
-        element.removeAttribute(STATE_ATTRIBUTES.pinnedContent);
-    }
-    loading.syncScrollOffset = undefined;
-    loading.pinnedContent = undefined;
-    if (isFollowingPage() && scroller.isConnected) {
-        scroller.scrollTo({ top: loading.previousTop, behavior: 'instant' });
-    }
-    loading.previousTop = undefined;
-}
-
-function stopChannelLoading() {
-    if (channelLoading) {
-        finishChannelLoading(channelLoading);
-        channelLoading = undefined;
-    }
-}
-
-// Tracks new channel logins instead of DOM nodes, so recycled cards can also advance pagination.
-function updateChannelLoading(channelList, trigger, loadedLogins) {
-    if (!trigger || activeFilterId === ALL_CHANNELS_FILTER_ID) {
-        stopChannelLoading();
-        return;
-    }
-
-    if (document.hidden) {
-        return;
-    }
-
-    if (channelLoading?.trigger !== trigger || channelLoading.channelList !== channelList) {
-        stopChannelLoading();
-        const scroller = trigger.closest(TWITCH_SELECTORS.rootScroller);
-        if (!scroller) {
-            return;
-        }
-        channelLoading = { channelList, trigger, scroller, seenLogins: new Set() };
-    }
-
-    const loading = channelLoading;
-    const newLogins = [...loadedLogins].filter((login) => !loading.seenLogins.has(login));
-    if (newLogins.length === 0 && !loading.paused) {
-        return;
-    }
-
-    for (const login of newLogins) {
-        loading.seenLogins.add(login);
-    }
-
-    clearChannelLoadTimers(loading);
-    if (loading.previousTop === undefined) {
-        loading.previousTop = loading.scroller.scrollTop;
-        pinFollowingContent(loading);
-    }
-    loading.paused = false;
-    requestNextChannelBatch(loading);
-    loading.retryTimer = window.setTimeout(() => {
-        if (isFollowingPage() && trigger.isConnected && !document.hidden) {
-            requestNextChannelBatch(loading, true);
-        }
-    }, CHANNEL_LOAD_RETRY_MS);
-    loading.idleTimer = window.setTimeout(() => {
-        finishChannelLoading(loading);
-        scheduleRender();
-    }, CHANNEL_LOAD_IDLE_MS);
 }
 
 // Shows transient assignment feedback in the page toolbar without interrupting navigation.
@@ -625,14 +471,16 @@ function render() {
 
     renderSidebarFilter();
 
-    if (isFollowingPage()) {
-        renderCards();
+    const followingPage = isFollowingPage();
+    const loadedCards = followingPage ? getLoadedChannelCards() : [];
+    if (followingPage) {
+        renderCards(loadedCards);
         renderToolbar();
     } else {
         removePageUi();
     }
 
-    applyFilter();
+    applyFilter(loadedCards);
 }
 
 // Coalesces rapid Twitch updates into at most one render per animation frame.
@@ -648,8 +496,11 @@ function scheduleRender() {
 // Loads and normalizes extension settings before invoking the requested rendering continuation.
 function loadSettings(callback) {
     chrome.storage.local.get([...SETTINGS_STORAGE_KEYS, ...assignmentStorage.keys], (storedSettings) => {
+        const categories = Array.isArray(storedSettings.categories) ? [...storedSettings.categories] : [];
+        categories.sort((left, right) => left.name.localeCompare(right.name, undefined, { sensitivity: 'base' }));
         currentSettings = {
-            categories: Array.isArray(storedSettings.categories) ? storedSettings.categories : [],
+            categories,
+            categoryIds: new Set(categories.map(({ id }) => id)),
             assignments: assignmentStorage.read(storedSettings),
         };
         for (const [key, attribute] of Object.entries(SIDEBAR_VISIBILITY_ATTRIBUTES)) {
@@ -680,16 +531,6 @@ new MutationObserver((mutations) => {
     attributeFilter: ['href'],
     childList: true,
     subtree: true,
-});
-
-// Rechecks pagination when a background tab becomes visible again.
-document.addEventListener('visibilitychange', () => {
-    if (document.hidden && channelLoading?.previousTop !== undefined) {
-        channelLoading.paused = true;
-        finishChannelLoading(channelLoading);
-    } else if (!document.hidden) {
-        scheduleRender();
-    }
 });
 
 // Re-renders Twitch immediately after an options page changes local settings.
