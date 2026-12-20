@@ -1,3 +1,26 @@
+/* Shared colors for the toolbar, sidebar filter and channel cards. */
+:root {
+    --stw-accent: #9147ff;
+    --stw-accent-hover: #772ce8;
+    --stw-on-accent: #fff;
+    --stw-focus: rgba(145, 71, 255, 0.45);
+    --stw-status: #bf94ff;
+    --stw-error: #e91916;
+    --stw-card-text: #efeff1;
+    --stw-card-surface: rgba(14, 14, 16, 0.94);
+    --stw-card-option-surface: #18181b;
+    --stw-toolbar-shadow: rgba(0, 0, 0, 0.08);
+    --stw-card-shadow: rgba(0, 0, 0, 0.3);
+
+    /* Use Twitch theme colors for controls that sit directly on the page. */
+    --stw-bg: var(--color-background-base, var(--stw-card-option-surface));
+    --stw-bg-alt: var(--color-background-input, #0e0e10);
+    --stw-border: var(--color-border-base, rgba(128, 128, 128, 0.35));
+    --stw-text: var(--color-text-base, currentColor);
+    --stw-sidebar-text: var(--color-text-base, var(--stw-card-text));
+    --stw-muted-text: var(--color-text-alt, #adadb8);
+}
+
 /**
  * Filtered Twitch content visibility.
  */
@@ -49,10 +72,10 @@
     width: 100%;
     min-height: 30px;
     padding: 0 7px;
-    border: 1px solid var(--color-border-base, rgba(128, 128, 128, 0.35));
+    border: 1px solid var(--stw-border);
     border-radius: 6px;
-    background: var(--color-background-input, #0e0e10);
-    color: var(--color-text-base, #efeff1);
+    background: var(--stw-bg-alt);
+    color: var(--stw-sidebar-text);
     font:
         600 12px/1.2 Inter,
         Roobert,
@@ -63,7 +86,7 @@
 }
 
 .simpletwitch-sidebar-select:focus-visible {
-    outline: 3px solid rgba(145, 71, 255, 0.45);
+    outline: 3px solid var(--stw-focus);
     outline-offset: 1px;
 }
 
@@ -76,10 +99,6 @@
  */
 
 .simpletwitch-toolbar {
-    --stw-bg: var(--color-background-base, #18181b);
-    --stw-bg-alt: var(--color-background-input, #0e0e10);
-    --stw-border: var(--color-border-base, rgba(128, 128, 128, 0.35));
-    --stw-text: var(--color-text-base, currentColor);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -98,7 +117,7 @@
         Helvetica,
         Arial,
         sans-serif;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+    box-shadow: 0 4px 14px var(--stw-toolbar-shadow);
 }
 
 .simpletwitch-brand,
@@ -114,7 +133,7 @@
 }
 
 .simpletwitch-brand span {
-    color: #9147ff;
+    color: var(--stw-accent);
     font-size: 16px;
 }
 
@@ -154,22 +173,22 @@
 .simpletwitch-filter-select:focus-visible,
 .simpletwitch-category-select:focus-visible,
 .simpletwitch-manage:focus-visible {
-    outline: 3px solid rgba(145, 71, 255, 0.45);
+    outline: 3px solid var(--stw-focus);
     outline-offset: 1px;
 }
 
 .simpletwitch-summary {
-    color: var(--color-text-alt, #adadb8);
+    color: var(--stw-muted-text);
     white-space: nowrap;
 }
 
 .simpletwitch-status {
-    color: #bf94ff;
+    color: var(--stw-status);
     white-space: nowrap;
 }
 
 .simpletwitch-status[data-stw-error='true'] {
-    color: #e91916;
+    color: var(--stw-error);
 }
 
 .simpletwitch-manage {
@@ -177,16 +196,16 @@
     align-items: center;
     justify-content: center;
     padding: 0 12px;
-    border-color: #9147ff;
-    background: #9147ff;
-    color: white;
+    border-color: var(--stw-accent);
+    background: var(--stw-accent);
+    color: var(--stw-on-accent);
     cursor: pointer;
     text-decoration: none;
 }
 
 .simpletwitch-manage:hover {
-    border-color: #772ce8;
-    background: #772ce8;
+    border-color: var(--stw-accent-hover);
+    background: var(--stw-accent-hover);
 }
 
 /**
@@ -202,14 +221,14 @@
 
 .simpletwitch-category-select {
     max-width: 180px;
-    background-color: rgba(14, 14, 16, 0.94);
-    color: #efeff1;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+    background-color: var(--stw-card-surface);
+    color: var(--stw-card-text);
+    box-shadow: 0 2px 10px var(--stw-card-shadow);
 }
 
 .simpletwitch-category-select option {
-    background: #18181b;
-    color: #efeff1;
+    background: var(--stw-card-option-surface);
+    color: var(--stw-card-text);
 }
 
 /**
