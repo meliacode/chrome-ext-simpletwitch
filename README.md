@@ -33,7 +33,7 @@ Category selectors appear at the top-right of followed-channel cards so they do 
 ## How it works
 
 - `categories` stores user-created `{ id, name }` records in `chrome.storage.local`.
-- `assignments` maps Twitch's language-independent channel login to a category ID.
+- Channel assignments are stored in local `stw_assignments_chunk_` keys, grouped by category to reduce space. Existing local and legacy sync assignments migrate automatically.
 - The page and sidebar use one in-memory active filter so navigation within Twitch keeps both views consistent.
 - A mutation observer processes cards added or recycled by Twitch's single-page application. Extension-owned DOM updates are ignored to prevent render loops.
 - While a category filter is active, SimpleTwitch uses Twitch’s native pagination and stops requesting batches when new channels stop appearing.

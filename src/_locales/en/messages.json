@@ -53,6 +53,8 @@
   "channelCount": { "message": "$1 of $2 loaded channels" },
   "loadingChannels": { "message": "Loading more channels…" },
   "categoryForChannel": { "message": "Category for $1" },
+  "storageUpdateFailed": { "message": "The change could not be saved." },
+  "categoryUnavailable": { "message": "This category is no longer available." },
   "assignmentSaved": { "message": "Saved" },
   "sidebarFilterLabel": { "message": "Filter followed channels" }
 }

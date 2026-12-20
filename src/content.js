@@ -9,7 +9,8 @@ const SIDEBAR_VISIBILITY_CLASSES = {
     hideSidebarRecommendedCategories: 'simpletwitch-hide-sidebar-categories',
     hideSidebarViewerRecommendations: 'simpletwitch-hide-sidebar-viewer-recommendations',
 };
-const SETTINGS_STORAGE_KEYS = ['categories', 'assignments', ...Object.keys(SIDEBAR_VISIBILITY_CLASSES)];
+const assignmentStorage = globalThis.assignmentStorage;
+const SETTINGS_STORAGE_KEYS = ['categories', ...Object.keys(SIDEBAR_VISIBILITY_CLASSES)];
 const ALL_CHANNELS_FILTER_ID = '__all__';
 const UNASSIGNED_CHANNELS_FILTER_ID = '__unassigned__';
 
@@ -109,26 +110,14 @@ function createOption(value, label) {
 }
 
 // Saves or removes a channel assignment and immediately synchronizes both Twitch filters.
-function setChannelAssignment(channelLogin, categoryId) {
-    const nextAssignments = { ...currentSettings.assignments };
-
-    if (categoryId) {
-        nextAssignments[channelLogin] = categoryId;
-    } else {
-        delete nextAssignments[channelLogin];
-    }
-
-    currentSettings = { ...currentSettings, assignments: nextAssignments };
-    chrome.storage.local.set({ assignments: nextAssignments }, () => {
-        if (chrome.runtime.lastError) {
-            showStatus(chrome.runtime.lastError.message, true);
-            loadSettings(scheduleRender);
-            return;
-        }
-
+async function setChannelAssignment(channelLogin, categoryId) {
+    try {
+        await assignmentStorage.request({ type: 'setChannelCategory', channel: channelLogin, categoryId });
         showStatus(getMessage('assignmentSaved'));
-        render();
-    });
+    } catch (error) {
+        showStatus(error.message, true);
+        loadSettings(scheduleRender);
+    }
 }
 
 // Builds the category selector injected at the top of one followed-channel card.
@@ -599,13 +588,10 @@ function scheduleRender() {
 
 // Loads and normalizes extension settings before invoking the requested rendering continuation.
 function loadSettings(callback) {
-    chrome.storage.local.get(SETTINGS_STORAGE_KEYS, (storedSettings) => {
+    chrome.storage.local.get([...SETTINGS_STORAGE_KEYS, ...assignmentStorage.keys], (storedSettings) => {
         currentSettings = {
             categories: Array.isArray(storedSettings.categories) ? storedSettings.categories : [],
-            assignments:
-                storedSettings.assignments && typeof storedSettings.assignments === 'object'
-                    ? storedSettings.assignments
-                    : {},
+            assignments: assignmentStorage.read(storedSettings),
         };
         for (const [key, className] of Object.entries(SIDEBAR_VISIBILITY_CLASSES)) {
             document.documentElement.classList.toggle(className, storedSettings[key] === true);
@@ -649,7 +635,10 @@ document.addEventListener('visibilitychange', () => {
 
 // Re-renders Twitch immediately after an options page changes local settings.
 chrome.storage.onChanged.addListener((changes, areaName) => {
-    if (areaName === 'local' && SETTINGS_STORAGE_KEYS.some((storageKey) => changes[storageKey])) {
+    if (
+        areaName === 'local' &&
+        (assignmentStorage.isChange(changes) || SETTINGS_STORAGE_KEYS.some((storageKey) => changes[storageKey]))
+    ) {
         loadSettings(scheduleRender);
     }
 });

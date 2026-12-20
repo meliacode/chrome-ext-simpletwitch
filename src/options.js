@@ -2,6 +2,8 @@
  * Options-page DOM references.
  */
 
+const assignmentStorage = globalThis.assignmentStorage;
+
 const alertElement = document.getElementById('stw-alert');
 const categoriesListElement = document.getElementById('stw-categories-list');
 const categoryFormElement = document.getElementById('stw-category-form');
@@ -46,24 +48,24 @@ function showAlert(text, state = 'success') {
 
 // Reads settings through one normalization point so every caller receives safe defaults.
 function readSettings(callback) {
-    chrome.storage.local.get(['categories', 'assignments'], (stored) => {
+    chrome.storage.local.get(['categories', ...assignmentStorage.keys], (stored) => {
         callback({
             categories: Array.isArray(stored.categories) ? stored.categories : [],
-            assignments: stored.assignments && typeof stored.assignments === 'object' ? stored.assignments : {},
+            assignments: assignmentStorage.read(stored),
         });
     });
 }
 
-// Persists a partial settings update and reports the result before running an optional continuation.
-function saveSettings(values, successMessage, callback) {
-    chrome.storage.local.set(values, () => {
-        if (chrome.runtime.lastError) {
-            showAlert(chrome.runtime.lastError.message, 'error');
-            return;
-        }
+// Applies a category edit through the service worker and refreshes the saved categories.
+async function saveCategory(message, successMessage, callback) {
+    try {
+        await assignmentStorage.request(message);
         showAlert(successMessage);
         callback?.();
-    });
+        readSettings(({ categories, assignments }) => renderCategories(categories, assignments));
+    } catch (error) {
+        showAlert(error.message, 'error');
+    }
 }
 
 // Trims user input and collapses repeated whitespace for stable duplicate comparisons.
@@ -74,15 +76,6 @@ function normalizeName(name) {
 // Creates a stable category identifier with a fallback for browsers without randomUUID support.
 function createCategoryId() {
     return globalThis.crypto?.randomUUID?.() || `category-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-}
-
-// Checks category-name uniqueness while optionally excluding the category currently being renamed.
-function hasDuplicateCategoryName(categories, name, excludedCategoryId = '') {
-    return categories.some(
-        (category) =>
-            category.id !== excludedCategoryId &&
-            category.name.localeCompare(name, undefined, { sensitivity: 'base' }) === 0
-    );
 }
 
 // Counts channels assigned to a category for the options-page summary and delete confirmation.
@@ -146,36 +139,19 @@ function createCategoryItem(category, categories, assignments) {
                 showAlert(getMessage('nameRequired'), 'error');
                 return;
             }
-            readSettings(({ categories: currentCategories, assignments: currentAssignments }) => {
-                if (hasDuplicateCategoryName(currentCategories, nextName, category.id)) {
-                    showAlert(getMessage('duplicateCategory', nextName), 'error');
-                    return;
-                }
-                const nextCategories = currentCategories.map((entry) =>
-                    entry.id === category.id ? { ...entry, name: nextName } : entry
-                );
-                saveSettings({ categories: nextCategories }, getMessage('categoryRenamed'), () =>
-                    renderCategories(nextCategories, currentAssignments)
-                );
-            });
+            saveCategory(
+                { type: 'renameCategory', categoryId: category.id, name: nextName },
+                getMessage('categoryRenamed')
+            );
         });
     });
 
     remove.addEventListener('click', () => {
-        readSettings(({ categories: currentCategories, assignments: currentAssignments }) => {
+        readSettings(({ assignments: currentAssignments }) => {
             const assignedCount = countAssignments(currentAssignments, category.id);
-            if (!window.confirm(getMessage('confirmDelete', [category.name, String(assignedCount)]))) {
-                return;
+            if (window.confirm(getMessage('confirmDelete', [category.name, String(assignedCount)]))) {
+                saveCategory({ type: 'deleteCategory', categoryId: category.id }, getMessage('categoryDeleted'));
             }
-            const nextCategories = currentCategories.filter(({ id }) => id !== category.id);
-            const nextAssignments = Object.fromEntries(
-                Object.entries(currentAssignments).filter(([, assignedId]) => assignedId !== category.id)
-            );
-            saveSettings(
-                { categories: nextCategories, assignments: nextAssignments },
-                getMessage('categoryDeleted'),
-                () => renderCategories(nextCategories, nextAssignments)
-            );
         });
     });
 
@@ -215,19 +191,14 @@ categoryFormElement.addEventListener('submit', (event) => {
         return;
     }
 
-    readSettings(({ categories, assignments }) => {
-        if (hasDuplicateCategoryName(categories, name)) {
-            showAlert(getMessage('duplicateCategory', name), 'error');
-            return;
-        }
-
-        const nextCategories = [...categories, { id: createCategoryId(), name }];
-        saveSettings({ categories: nextCategories }, getMessage('categoryAdded', name), () => {
+    saveCategory(
+        { type: 'addCategory', categoryId: createCategoryId(), name },
+        getMessage('categoryAdded', name),
+        () => {
             categoryNameElement.value = '';
             categoryNameElement.focus();
-            renderCategories(nextCategories, assignments);
-        });
-    });
+        }
+    );
 });
 
 for (const input of sidebarSettingInputs) {
@@ -278,7 +249,7 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
         }
     }
 
-    if (!changes.categories && !changes.assignments) {
+    if (!changes.categories && !assignmentStorage.isChange(changes)) {
         return;
     }
 
