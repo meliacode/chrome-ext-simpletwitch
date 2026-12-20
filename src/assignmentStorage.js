@@ -1,16 +1,14 @@
 /** Local assignment chunks, shared by the service worker, options and Twitch. */
 (() => {
+    // Pre-chunk releases used one assignment map. Keep this fallback for upgrades from those releases.
     const legacyKey = 'assignments';
-    const previousVersionKey = 'assignmentStorageVersion';
-    const previousChunkPrefix = 'assignments_chunk_';
     const versionKey = 'stw_assignments_version';
     const version = 1;
     const chunkPrefix = 'stw_assignments_chunk_';
     const chunkCount = 128;
     const chunkKeys = Array.from({ length: chunkCount }, (_, index) => `${chunkPrefix}${index}`);
-    const previousChunkKeys = chunkKeys.map((_, index) => `${previousChunkPrefix}${index}`);
-    const legacyKeys = [legacyKey, previousVersionKey, ...previousChunkKeys];
-    const keys = [versionKey, ...chunkKeys, ...legacyKeys];
+    const keys = [versionKey, legacyKey, ...chunkKeys];
+    const watchedKeys = new Set(keys);
 
     // A stable bucket lets a single-channel edit replace only one chunk.
     function keyFor(login) {
@@ -21,6 +19,7 @@
         return chunkKeys[index];
     }
 
+    // Validates a pre-chunk assignment map and normalizes its Twitch logins.
     function readLegacy(value) {
         const assignments = Object.create(null);
         if (value && typeof value === 'object' && !Array.isArray(value)) {
@@ -42,6 +41,7 @@
         return groups;
     }
 
+    // Expands one grouped chunk back into a login-to-category map.
     function readChunk(groups) {
         const assignments = Object.create(null);
         for (const [categoryId, logins] of Object.entries(groups ?? {})) {
@@ -54,6 +54,7 @@
         return assignments;
     }
 
+    // Partitions a complete assignment map when migrating older storage.
     function makeChunks(assignments) {
         const chunks = new Map();
         for (const [login, categoryId] of Object.entries(assignments)) {
@@ -66,18 +67,20 @@
         return Object.fromEntries([...chunks].map(([key, value]) => [key, encodeChunk(value)]));
     }
 
+    // Returns the full assignment map, with the legacy map readable until migration commits.
     function read(stored) {
-        if (stored[versionKey] === undefined && stored[previousVersionKey] === undefined) {
+        if (stored[versionKey] === undefined) {
             return readLegacy(stored[legacyKey]);
         }
-        const activeKeys = stored[versionKey] === undefined ? previousChunkKeys : chunkKeys;
-        return Object.assign(Object.create(null), ...activeKeys.map((key) => readChunk(stored[key])));
+        return Object.assign(Object.create(null), ...chunkKeys.map((key) => readChunk(stored[key])));
     }
 
+    // Recognizes changes that should refresh assignment views.
     function isChange(changes) {
-        return Object.keys(changes).some((key) => keys.includes(key));
+        return Object.keys(changes).some((key) => watchedKeys.has(key));
     }
 
+    // Sends a write through the service worker queue and turns rejected edits into UI errors.
     async function request(message) {
         const response = await chrome.runtime.sendMessage(message);
         if (!response?.ok) {
@@ -87,8 +90,6 @@
 
     globalThis.assignmentStorage = {
         legacyKey,
-        legacyKeys,
-        previousVersionKey,
         versionKey,
         version,
         keys,

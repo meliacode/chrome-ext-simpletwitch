@@ -15,6 +15,8 @@ function createWorker({ local = {}, sync = {}, quota = Infinity } = {}) {
     let stored = structuredClone(local);
     let onMessage;
     let onInstalled;
+    let onStartup;
+    let optionsOpens = 0;
     let rejectNextWrite = false;
     const writes = [];
     const get = (values, keys) =>
@@ -41,7 +43,7 @@ function createWorker({ local = {}, sync = {}, quota = Infinity } = {}) {
                         stored = next;
                     },
                     remove: async (keys) => {
-                        for (const key of keys) {
+                        for (const key of typeof keys === 'string' ? [keys] : keys) {
                             delete stored[key];
                         }
                     },
@@ -60,7 +62,14 @@ function createWorker({ local = {}, sync = {}, quota = Infinity } = {}) {
                         onInstalled = callback;
                     },
                 },
-                onStartup: { addListener() {} },
+                onStartup: {
+                    addListener: (callback) => {
+                        onStartup = callback;
+                    },
+                },
+                openOptionsPage: async () => {
+                    optionsOpens += 1;
+                },
             },
         },
         importScripts: (name) =>
@@ -69,7 +78,9 @@ function createWorker({ local = {}, sync = {}, quota = Infinity } = {}) {
     runInContext(readFileSync(new URL('../src/background.js', import.meta.url), 'utf8'), context);
 
     return {
-        install: () => onInstalled({ reason: 'update' }),
+        install: (reason = 'update') => onInstalled({ reason }),
+        startup: () => onStartup(),
+        optionsOpens: () => optionsOpens,
         send: (message) => new Promise((resolve) => onMessage(message, {}, resolve)),
         snapshot: () => structuredClone(stored),
         assignments: () => ({ ...context.assignmentStorage.read(stored) }),
@@ -159,29 +170,29 @@ test('serializes edits across tabs, writes one chunk and deletes only the select
     assert.deepEqual(worker.assignments(), { fourth: 'gaming' });
 });
 
-test('renames already chunked assignments without restoring older data', async () => {
-    const local = {
-        enabled: true,
-        categories: [{ id: 'artists', name: 'Artists' }],
-        assignmentStorageVersion: 1,
-        assignments: { stale: 'artists' },
-        assignments_chunk_12: { artists: ['first', 'second'] },
-    };
-    const worker = createWorker({ local, sync: { channelCategoryAssigned: { staleSync: 'artists' } } });
-    assert.deepEqual(worker.assignments(), { first: 'artists', second: 'artists' });
+test('repairs missing defaults and opens Options on install and update', async () => {
+    const worker = createWorker({
+        local: {
+            stw_assignments_version: 1,
+            enabled: false,
+            hideSidebarLiveChannels: true,
+        },
+        sync: { doCategorizeFollowingChannels: true },
+    });
 
-    worker.failNextWrite();
-    await assert.rejects(worker.install(), /QUOTA_BYTES/);
-    assert.deepEqual(worker.snapshot(), local);
+    await worker.startup();
+    assert.deepEqual(worker.snapshot(), {
+        stw_assignments_version: 1,
+        enabled: false,
+        categories: [],
+        hideSidebarLiveChannels: true,
+        hideSidebarRecommendedCategories: false,
+        hideSidebarViewerRecommendations: false,
+    });
+    assert.equal(worker.optionsOpens(), 0);
 
-    await worker.install();
-    const migrated = worker.snapshot();
-    assert.deepEqual(worker.assignments(), { first: 'artists', second: 'artists' });
-    assert.equal(migrated.stw_assignments_version, 1);
-    assert.equal(Object.hasOwn(migrated, 'assignmentStorageVersion'), false);
-    assert.equal(Object.hasOwn(migrated, 'assignments_chunk_12'), false);
-
-    assert.equal((await worker.send({ type: 'setChannelCategory', channel: 'first', categoryId: '' })).ok, true);
-    await worker.install();
-    assert.deepEqual(worker.assignments(), { second: 'artists' });
+    await worker.install('install');
+    await worker.install('update');
+    assert.equal(worker.optionsOpens(), 2);
+    assert.equal(worker.writes.length, 1);
 });
