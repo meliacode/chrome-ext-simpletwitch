@@ -9,7 +9,6 @@ const SIDEBAR_VISIBILITY_ATTRIBUTES = {
     hideSidebarRecommendedCategories: 'data-stw-hide-sidebar-categories',
     hideSidebarViewerRecommendations: 'data-stw-hide-sidebar-viewer-recommendations',
 };
-const { getMessage } = globalThis.extensionI18n;
 const assignmentStorage = globalThis.assignmentStorage;
 const SETTINGS_STORAGE_KEYS = ['categories', ...Object.keys(SIDEBAR_VISIBILITY_ATTRIBUTES)];
 const ALL_CHANNELS_FILTER_ID = '__all__';
@@ -60,6 +59,7 @@ const STATE_ATTRIBUTES = {
     hiddenChannelCard: 'data-stw-hidden-channel-card',
     hiddenSidebarChannel: 'data-stw-hidden-sidebar-channel',
 };
+const { getMessage } = globalThis.extensionI18n;
 
 /**
  * Render state shared between the page toolbar and sidebar controls.

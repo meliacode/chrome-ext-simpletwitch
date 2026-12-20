@@ -19,7 +19,8 @@
     {
       "matches": ["https://www.twitch.tv/*"],
       "js": ["i18n.js", "assignmentStorage.js", "followingPagination.js", "content.js"],
-      "css": ["content.css"]
+      "css": ["content.css"],
+      "run_at": "document_idle"
     }
   ]
 }
