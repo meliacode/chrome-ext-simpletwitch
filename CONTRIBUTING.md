@@ -1,26 +1,33 @@
-# Contributing
+# Contributing to SimpleTwitch
 
 ## Getting started
 
 1. Fork the repository and create a branch for your change.
-2. Install the locked development dependencies:
+2. Install the locked dependencies with `npm ci`.
+3. Load `src/` as an unpacked extension in `chrome://extensions/` with **Developer mode** enabled. After changing content scripts or styles, reload the extension and refresh Twitch.
 
-    ```bash
-    npm ci
-    ```
+See the [local development instructions](README.md#local-development) for setup details.
 
-3. Load `src/` through `chrome://extensions/` with Developer mode enabled. Reload the extension and refresh Twitch after each change to content scripts or styles.
+## Validation
 
-## Before opening a pull request
-
-Run the full local check:
+Run these commands from the repository root.
 
 ```bash
+node --test
 npm run lint
 ```
 
-For changes that affect the release archive, keep `package.json` and `src/manifest.json` on the same version, and add release-facing changes to `CHANGELOG.md`.
+For changes that affect the extension in the browser, run the relevant manual checks.
 
-Follow the repository's ESLint and Prettier configuration. The CI workflow uses Node.js 22, `npm ci`, a critical-vulnerability audit, and `npm run lint`.
+- Check category assignment, clearing, and storage after reloading the extension.
+- Check the Following Channels filter and sidebar together, including progressive loading and navigation between Twitch tabs.
+- Check sidebar visibility preferences on the relevant Twitch pages.
 
-Submit a pull request with a clear description and the relevant testing notes, using the pull request template. Use issues to discuss bugs and features; include reproduction steps for bugs and expected behavior for feature requests.
+CI uses Node.js 22, `npm ci`, `npm audit --audit-level=critical`, and `npm run lint`.
+
+## Issues and pull requests
+
+- For a bug, include reproduction steps, expected behavior, and the affected page.
+- For a feature request, explain the workflow and expected behavior.
+- Use the [pull request template](.github/pull_request_template.md) and describe the change and how it was tested.
+- Add user-facing changes to the **Unreleased** section in [CHANGELOG.md](CHANGELOG.md). Follow [PUBLISHING.md](PUBLISHING.md) for release version changes.
