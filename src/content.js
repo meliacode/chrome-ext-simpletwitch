@@ -4,7 +4,7 @@
 
 const FOLLOWING_CHANNELS_PATH = '/directory/following/channels';
 
-const SETTINGS_STORAGE_KEYS = ['enabled', 'categories', 'assignments'];
+const SETTINGS_STORAGE_KEYS = ['categories', 'assignments'];
 const ALL_CHANNELS_FILTER_ID = '__all__';
 const UNASSIGNED_CHANNELS_FILTER_ID = '__unassigned__';
 
@@ -17,15 +17,20 @@ const SIDEBAR_CHANNEL_LINK_SELECTOR = 'a[data-test-selector="followed-channel"]'
 const CATEGORY_SLOT_CLASS = 'simpletwitch-category-slot';
 const HIDDEN_CHANNEL_CARD_CLASS = 'simpletwitch-card-hidden';
 const HIDDEN_SIDEBAR_CHANNEL_CLASS = 'simpletwitch-sidebar-hidden';
-const FILTERED_GRID_CLASS = 'simpletwitch-grid-filtering';
+const CHANNEL_LOAD_RETRY_MS = 1500;
+const CHANNEL_LOAD_IDLE_MS = 6000;
+const PAGINATION_PROBE_MS = 120;
+const PAGINATION_TRIGGER_SELECTOR = '.scrollable-trigger__wrapper';
+const PRELOADING_CLASS = 'simpletwitch-preloading';
 
 /**
  * Render state shared between the page toolbar and sidebar controls.
  */
 
-let currentSettings = { enabled: true, categories: [], assignments: {} };
+let currentSettings = { categories: [], assignments: {} };
 let activeFilterId = ALL_CHANNELS_FILTER_ID;
 let isRenderScheduled = false;
+let channelLoading;
 
 /**
  * General localization, route, and category helpers.
@@ -364,7 +369,7 @@ function applyFilter() {
     let loadedChannelCount = 0;
     const loadedChannelCards = isFollowingPage() ? getLoadedChannelCards() : [];
 
-    preserveLazyLoadingSpace(loadedChannelCards);
+    const loadedChannelLogins = new Set();
 
     for (const channelCard of loadedChannelCards) {
         const channelLogin = getChannelLoginFromCard(channelCard);
@@ -379,13 +384,21 @@ function applyFilter() {
                 ? !assignedCategoryId
                 : assignedCategoryId === activeFilterId);
         channelCard.classList.toggle(HIDDEN_CHANNEL_CARD_CLASS, !shouldShowChannel);
+        loadedChannelLogins.add(channelLogin);
         loadedChannelCount += 1;
         visibleChannelCount += Number(shouldShowChannel);
     }
 
+    const channelList = loadedChannelCards[0]?.parentElement;
+    const paginationTrigger = channelList?.parentElement?.querySelector(`:scope > ${PAGINATION_TRIGGER_SELECTOR}`);
+    updateChannelLoading(paginationTrigger, loadedChannelLogins);
+
     const channelCountSummary = document.querySelector(`#${PAGE_TOOLBAR_ID} .simpletwitch-summary`);
     if (channelCountSummary) {
-        const summaryText = getMessage('channelCount', [String(visibleChannelCount), String(loadedChannelCount)]);
+        const summaryText =
+            channelLoading?.previousTop !== undefined
+                ? getMessage('loadingChannels')
+                : getMessage('channelCount', [String(visibleChannelCount), String(loadedChannelCount)]);
         if (channelCountSummary.textContent !== summaryText) {
             channelCountSummary.textContent = summaryText;
         }
@@ -403,58 +416,86 @@ function applyFilter() {
     }
 }
 
-// Returns the shared card-grid parent only when every loaded card belongs to the same Twitch grid.
-function getChannelCardGrid(loadedChannelCards) {
-    if (loadedChannelCards.length === 0) {
-        return null;
+// Briefly back up on a retry so Twitch's trigger can leave and reenter the viewport.
+function requestNextChannelBatch(loading, retry = false) {
+    const { trigger, scroller } = loading;
+    if (retry) {
+        scroller.scrollBy({ top: -400, behavior: 'instant' });
     }
 
-    const gridCandidate = loadedChannelCards[0].parentElement;
-    return gridCandidate && loadedChannelCards.every((channelCard) => channelCard.parentElement === gridCandidate)
-        ? gridCandidate
-        : null;
+    loading.scrollTimer = window.setTimeout(() => {
+        if (isFollowingPage() && trigger.isConnected && !document.hidden) {
+            (trigger.firstElementChild || trigger).scrollIntoView({ block: 'end', behavior: 'instant' });
+        }
+    }, PAGINATION_PROBE_MS);
 }
 
-// Preserves the unfiltered grid height so Twitch's lazy-load sentinel remains reachable while cards are hidden.
-function preserveLazyLoadingSpace(loadedChannelCards) {
-    const currentChannelGrid = getChannelCardGrid(loadedChannelCards);
+function clearChannelLoadTimers(loading) {
+    window.clearTimeout(loading.scrollTimer);
+    window.clearTimeout(loading.retryTimer);
+    window.clearTimeout(loading.idleTimer);
+}
 
-    document.querySelectorAll(`.${FILTERED_GRID_CLASS}`).forEach((filteredGrid) => {
-        if (filteredGrid !== currentChannelGrid || activeFilterId === ALL_CHANNELS_FILTER_ID) {
-            filteredGrid.classList.remove(FILTERED_GRID_CLASS);
-            filteredGrid.style.removeProperty('--simpletwitch-lazy-grid-height');
-            delete filteredGrid.dataset.simpletwitchCardHeight;
+function finishChannelLoading(loading) {
+    clearChannelLoadTimers(loading);
+    loading.scroller.classList.remove(PRELOADING_CLASS);
+    if (isFollowingPage() && loading.scroller.isConnected && loading.previousTop !== undefined) {
+        loading.scroller.scrollTo({ top: loading.previousTop, behavior: 'instant' });
+    }
+    loading.previousTop = undefined;
+}
+
+function stopChannelLoading() {
+    if (channelLoading) {
+        finishChannelLoading(channelLoading);
+        channelLoading = undefined;
+    }
+}
+
+// Tracks new channel logins instead of DOM nodes, so recycled cards can also advance pagination.
+function updateChannelLoading(trigger, loadedLogins) {
+    if (!trigger || activeFilterId === ALL_CHANNELS_FILTER_ID) {
+        stopChannelLoading();
+        return;
+    }
+
+    if (document.hidden) {
+        return;
+    }
+
+    if (channelLoading?.trigger !== trigger) {
+        stopChannelLoading();
+        const scroller = trigger.closest('[data-a-target="root-scroller"]');
+        if (!scroller) {
+            return;
         }
-    });
+        channelLoading = { trigger, scroller, seenLogins: new Set() };
+    }
 
-    if (activeFilterId === ALL_CHANNELS_FILTER_ID) {
+    const loading = channelLoading;
+    const newLogins = [...loadedLogins].filter((login) => !loading.seenLogins.has(login));
+    if (newLogins.length === 0 && !loading.paused) {
         return;
     }
 
-    if (!currentChannelGrid) {
-        return;
+    for (const login of newLogins) {
+        loading.seenLogins.add(login);
     }
 
-    const measurableCard = loadedChannelCards.find(
-        (channelCard) => !channelCard.classList.contains(HIDDEN_CHANNEL_CARD_CLASS)
-    );
-    const measuredHeight = measurableCard?.getBoundingClientRect().height || 0;
-    const rememberedHeight = Number.parseFloat(currentChannelGrid.dataset.simpletwitchCardHeight || '0');
-    const cardHeight = measuredHeight || rememberedHeight;
-
-    if (!cardHeight) {
-        return;
-    }
-
-    currentChannelGrid.dataset.simpletwitchCardHeight = String(cardHeight);
-    const gridStyle = window.getComputedStyle(currentChannelGrid);
-    const gridColumnCount = Math.max(1, gridStyle.gridTemplateColumns.split(' ').filter(Boolean).length);
-    const gridRowGap = Number.parseFloat(gridStyle.rowGap) || 0;
-    const unfilteredRowCount = Math.ceil(loadedChannelCards.length / gridColumnCount);
-    const unfilteredGridHeight = unfilteredRowCount * cardHeight + Math.max(0, unfilteredRowCount - 1) * gridRowGap;
-
-    currentChannelGrid.style.setProperty('--simpletwitch-lazy-grid-height', `${Math.ceil(unfilteredGridHeight)}px`);
-    currentChannelGrid.classList.add(FILTERED_GRID_CLASS);
+    clearChannelLoadTimers(loading);
+    loading.previousTop ??= loading.scroller.scrollTop;
+    loading.paused = false;
+    loading.scroller.classList.add(PRELOADING_CLASS);
+    requestNextChannelBatch(loading);
+    loading.retryTimer = window.setTimeout(() => {
+        if (isFollowingPage() && trigger.isConnected && !document.hidden) {
+            requestNextChannelBatch(loading, true);
+        }
+    }, CHANNEL_LOAD_RETRY_MS);
+    loading.idleTimer = window.setTimeout(() => {
+        finishChannelLoading(loading);
+        scheduleRender();
+    }, CHANNEL_LOAD_IDLE_MS);
 }
 
 // Shows transient assignment feedback in the page toolbar without interrupting navigation.
@@ -477,37 +518,18 @@ function showStatus(text, isError = false) {
  * Render lifecycle and UI cleanup.
  */
 
-// Removes page-specific injected UI and restores all Twitch cards when leaving the route or disabling the extension.
+// Removes page-specific controls and restores Twitch cards when leaving the route.
 function removePageUi() {
     document.getElementById(PAGE_TOOLBAR_ID)?.remove();
     document.querySelectorAll(`.${CATEGORY_SLOT_CLASS}`).forEach((categorySlot) => categorySlot.remove());
     document
         .querySelectorAll(`.${HIDDEN_CHANNEL_CARD_CLASS}`)
         .forEach((channelCard) => channelCard.classList.remove(HIDDEN_CHANNEL_CARD_CLASS));
-    document.querySelectorAll(`.${FILTERED_GRID_CLASS}`).forEach((filteredGrid) => {
-        filteredGrid.classList.remove(FILTERED_GRID_CLASS);
-        filteredGrid.style.removeProperty('--simpletwitch-lazy-grid-height');
-        delete filteredGrid.dataset.simpletwitchCardHeight;
-    });
-}
-
-// Removes the global sidebar filter and unhides every sidebar channel.
-function removeSidebarUi() {
-    document.getElementById(SIDEBAR_FILTER_ID)?.remove();
-    document
-        .querySelectorAll(`.${HIDDEN_SIDEBAR_CHANNEL_CLASS}`)
-        .forEach((sidebarChannel) => sidebarChannel.classList.remove(HIDDEN_SIDEBAR_CHANNEL_CLASS));
 }
 
 // Reconciles the extension UI with the current route, settings, and Twitch-rendered elements.
 function render() {
     isRenderScheduled = false;
-
-    if (!currentSettings.enabled) {
-        removePageUi();
-        removeSidebarUi();
-        return;
-    }
 
     renderSidebarFilter();
 
@@ -521,7 +543,7 @@ function render() {
     applyFilter();
 }
 
-// Coalesces rapid Twitch mutations and scroll events into at most one render per animation frame.
+// Coalesces rapid Twitch updates into at most one render per animation frame.
 function scheduleRender() {
     if (isRenderScheduled) {
         return;
@@ -535,7 +557,6 @@ function scheduleRender() {
 function loadSettings(callback) {
     chrome.storage.local.get(SETTINGS_STORAGE_KEYS, (storedSettings) => {
         currentSettings = {
-            enabled: storedSettings.enabled !== false,
             categories: Array.isArray(storedSettings.categories) ? storedSettings.categories : [],
             assignments:
                 storedSettings.assignments && typeof storedSettings.assignments === 'object'
@@ -569,9 +590,15 @@ new MutationObserver((mutations) => {
     subtree: true,
 });
 
-// Recalculates responsive grid dimensions and processes lazy-loaded cards reached during scrolling.
-window.addEventListener('resize', scheduleRender, { passive: true });
-window.addEventListener('scroll', scheduleRender, { capture: true, passive: true });
+// Rechecks pagination when a background tab becomes visible again.
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden && channelLoading?.previousTop !== undefined) {
+        channelLoading.paused = true;
+        finishChannelLoading(channelLoading);
+    } else if (!document.hidden) {
+        scheduleRender();
+    }
+});
 
 // Re-renders Twitch immediately after an options page changes local settings.
 chrome.storage.onChanged.addListener((changes, areaName) => {

@@ -6,7 +6,6 @@ const alertElement = document.getElementById('stw-alert');
 const categoriesListElement = document.getElementById('stw-categories-list');
 const categoryFormElement = document.getElementById('stw-category-form');
 const categoryNameElement = document.getElementById('stw-category-name');
-const enabledElement = document.getElementById('stw-enabled');
 
 /**
  * Localization and user feedback.
@@ -46,9 +45,8 @@ function showAlert(text, state = 'success') {
 
 // Reads settings through one normalization point so every caller receives safe defaults.
 function readSettings(callback) {
-    chrome.storage.local.get(['enabled', 'categories', 'assignments'], (stored) => {
+    chrome.storage.local.get(['categories', 'assignments'], (stored) => {
         callback({
-            enabled: stored.enabled !== false,
             categories: Array.isArray(stored.categories) ? stored.categories : [],
             assignments: stored.assignments && typeof stored.assignments === 'object' ? stored.assignments : {},
         });
@@ -203,16 +201,8 @@ function renderCategories(categories, assignments) {
 }
 
 /**
- * Form, toggle, and storage event handlers.
+ * Form and storage event handlers.
  */
-
-// Saves the global enabled state while leaving categories and assignments untouched.
-enabledElement.addEventListener('change', () => {
-    saveSettings(
-        { enabled: enabledElement.checked },
-        getMessage(enabledElement.checked ? 'featureEnabled' : 'featureDisabled')
-    );
-});
 
 // Validates and creates a category from the options-page form.
 categoryFormElement.addEventListener('submit', (event) => {
@@ -246,19 +236,17 @@ categoryFormElement.addEventListener('submit', (event) => {
 // Initializes the localized page and its first settings snapshot.
 localizePage();
 document.getElementById('stw-version').textContent = `v${chrome.runtime.getManifest().version}`;
-readSettings(({ enabled, categories, assignments }) => {
-    enabledElement.checked = enabled;
+readSettings(({ categories, assignments }) => {
     renderCategories(categories, assignments);
 });
 
 // Keeps multiple open options pages synchronized unless the user is actively renaming a category.
 chrome.storage.onChanged.addListener((changes, areaName) => {
-    if (areaName !== 'local' || !['enabled', 'categories', 'assignments'].some((key) => changes[key])) {
+    if (areaName !== 'local' || !['categories', 'assignments'].some((key) => changes[key])) {
         return;
     }
 
-    readSettings(({ enabled, categories, assignments }) => {
-        enabledElement.checked = enabled;
+    readSettings(({ categories, assignments }) => {
         if (!document.querySelector('.stw-edit-form')) {
             renderCategories(categories, assignments);
         }

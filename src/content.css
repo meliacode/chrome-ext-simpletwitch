@@ -1,5 +1,5 @@
 /**
- * Filtered Twitch content visibility and lazy-loading space.
+ * Filtered Twitch content visibility.
  */
 
 .simpletwitch-card-hidden,
@@ -7,8 +7,20 @@
     display: none !important;
 }
 
-.simpletwitch-grid-filtering {
-    min-height: var(--simpletwitch-lazy-grid-height) !important;
+.simpletwitch-preloading {
+    overflow-anchor: none;
+}
+
+/* Preserve Twitch's grid for pagination while keeping the active filter applied. */
+.simpletwitch-preloading .simpletwitch-card-hidden {
+    display: revert !important;
+    visibility: hidden;
+}
+
+.simpletwitch-preloading .simpletwitch-toolbar {
+    position: sticky;
+    z-index: 3;
+    top: 0;
 }
 
 /**

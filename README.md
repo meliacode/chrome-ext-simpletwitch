@@ -9,10 +9,9 @@ SimpleTwitch is a Chrome extension for organizing the channels you follow on Twi
 - Filter the Following Channels page by category, show all channels, or show unassigned channels.
 - Filter the Followed Channels list in Twitch's left sidebar from any Twitch page.
 - Process additional channel cards as Twitch lazy-loads or recycles them during scrolling.
-- Keep Twitch's lazy-load trigger reachable even when a category filter hides most loaded cards.
+- Load additional batches on the Following Channels page automatically while a category filter is active.
 - Hide per-card category selectors until at least one category has been created.
 - Keep categories and assignments locally in the browser; no account or external service is required.
-- Turn categorization off without deleting saved categories or assignments.
 - Use an English-only interface that works regardless of Twitch's selected language or theme.
 
 ## Installation
@@ -23,13 +22,13 @@ For a local build, follow the development instructions below.
 
 ## Usage
 
-1. Open SimpleTwitch's **Options** page and make sure **Enable following channels categorization** is selected.
+1. Open SimpleTwitch's **Options** page.
 2. Add categories such as `Coding`, `Music`, or `Friends`.
 3. Visit [Twitch Following Channels](https://www.twitch.tv/directory/following/channels).
 4. Select a category on a channel card to assign it.
 5. Use the filter above the channel list or in Twitch's left sidebar to show a category, all channels, or unassigned channels.
 
-Category selectors appear at the top-right of followed-channel cards so they do not overlap Twitch's native actions. The channel summary reports only the cards currently loaded by Twitch and updates as additional cards enter the page.
+Category selectors appear at the top-right of followed-channel cards so they do not overlap Twitch's native actions. The toolbar shows a loading message while Twitch adds batches, then reports how many loaded channels match the filter.
 
 ## How it works
 
@@ -37,7 +36,7 @@ Category selectors appear at the top-right of followed-channel cards so they do 
 - `assignments` maps Twitch's language-independent channel login to a category ID.
 - The page and sidebar use one in-memory active filter so navigation within Twitch keeps both views consistent.
 - A mutation observer processes cards added or recycled by Twitch's single-page application. Extension-owned DOM updates are ignored to prevent render loops.
-- While a category filter is active, the original grid height is preserved so Twitch can continue reaching its progressive-loading sentinel.
+- While a category filter is active, SimpleTwitch uses Twitch’s native pagination and stops requesting batches when new channels stop appearing.
 
 ## Local development
 

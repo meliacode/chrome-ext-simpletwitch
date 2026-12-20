@@ -18,6 +18,7 @@ async function initializeStorage() {
     ]);
     const missingLocalSettings = {};
 
+    // Retain the legacy setting for storage compatibility. Twitch integration is now always active.
     if (typeof localSettings.enabled === 'undefined') {
         missingLocalSettings.enabled = legacySyncSettings.doCategorizeFollowingChannels ?? DEFAULT_SETTINGS.enabled;
     }

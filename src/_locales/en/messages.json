@@ -10,22 +10,16 @@
   "optionsDescription": {
     "message": "Organize followed Twitch channels into categories and filter them from the Following Channels page or sidebar. Changes save automatically."
   },
-  "localFirstTitle": { "message": "Local-first" },
-  "localFirstDescription": {
-    "message": "SimpleTwitch stores categories and assignments only in this browser and sends no data to an external service."
+  "feedbackTitle": { "message": "Feedback" },
+  "feedbackDescription": {
+    "message": "Using this extension regularly? Share feedback, leave a rating or suggest improvements."
   },
-  "integrationTitle": { "message": "Twitch integration" },
-  "integrationDescription": {
-    "message": "Control whether SimpleTwitch adds category selectors and filters to supported Twitch surfaces."
-  },
-  "enableTitle": { "message": "Enable on Twitch" },
-  "enableHint": { "message": "Show category menus and filters on the Following Channels page and Twitch sidebar." },
+  "openStorePage": { "message": "Open Chrome Web Store page" },
   "organization": { "message": "Organization" },
   "categories": { "message": "Categories" },
   "categoriesHint": { "message": "Create categories, then assign them from channel cards on Twitch." },
   "categoriesDescriptionStart": { "message": "Create categories here, then assign channels on Twitch's" },
   "followingChannelsPage": { "message": "Following Channels page" },
-  "defaultOn": { "message": "Default: On" },
   "categoryName": { "message": "Category name" },
   "categoryPlaceholder": { "message": "e.g. Music, Friends, Esports…" },
   "addCategory": { "message": "Add category" },
@@ -47,19 +41,12 @@
   "deleteCategoryImpact": {
     "message": "Impact: deleting a category also removes its followed-channel assignments."
   },
-  "resetTitle": { "message": "Reset settings" },
-  "resetDescription": {
-    "message": "Restore the enable option to its default while keeping category names and channel assignments."
-  },
-  "resetButton": { "message": "Reset options to defaults" },
-  "settingsReset": { "message": "Settings reset to their defaults." },
-  "featureEnabled": { "message": "SimpleTwitch enabled on Twitch." },
-  "featureDisabled": { "message": "SimpleTwitch disabled on Twitch." },
   "filterLabel": { "message": "Filter" },
   "allCategories": { "message": "All channels" },
   "unassigned": { "message": "Unassigned" },
   "manageCategories": { "message": "Manage categories" },
   "channelCount": { "message": "$1 of $2 loaded channels" },
+  "loadingChannels": { "message": "Loading more channels…" },
   "categoryForChannel": { "message": "Category for $1" },
   "assignmentSaved": { "message": "Saved" },
   "sidebarFilterLabel": { "message": "Filter followed channels" }
