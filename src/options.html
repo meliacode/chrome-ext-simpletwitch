@@ -5,40 +5,43 @@
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>SimpleTwitch — Options</title>
         <link rel="stylesheet" href="styles.css" />
+        <link rel="stylesheet" href="options.css" />
     </head>
     <body>
-        <main class="stw-page">
-            <header class="stw-hero">
-                <div class="stw-logo" aria-hidden="true">◆</div>
-                <div>
-                    <div class="stw-title-row">
-                        <h1>SimpleTwitch</h1>
-                        <span data-stw-element="version" class="stw-version"></span>
-                    </div>
-                    <p class="stw-lead" data-i18n="optionsLead"></p>
+        <main class="stw-grid-content-wrapper">
+            <section class="stw-cp-hero">
+                <div class="stw-cp-hero-head stw-grid-panel">
+                    <p class="stw-el-eyebrow" data-i18n="optionsEyebrow"></p>
+                    <h1>
+                        <span class="stw-el-brand-color">SimpleTwitch</span>
+                        <span data-stw-element="version" class="stw-el-brand-note"></span>
+                        <span class="stw-el-title" data-i18n="optionsProductTitle"></span>
+                    </h1>
+                    <p class="stw-el-description" data-i18n="optionsDescription"></p>
                 </div>
-            </header>
 
-            <div data-stw-element="alert" class="stw-alert" role="status" aria-live="polite"></div>
-
-            <section class="stw-card">
-                <h2 data-i18n="feedbackTitle"></h2>
-                <p data-i18n="feedbackDescription"></p>
-                <a
-                    href="https://chromewebstore.google.com/detail/hbpddapnkiapbgiemjefojdglgninebh"
-                    target="_blank"
-                    rel="noreferrer"
-                    data-i18n="openStorePage"
-                ></a>
+                <aside class="stw-cp-hero-card stw-grid-panel">
+                    <h2 data-i18n="feedbackTitle"></h2>
+                    <p data-i18n="feedbackDescription"></p>
+                    <a
+                        class="stw-el-link"
+                        href="https://chromewebstore.google.com/detail/hbpddapnkiapbgiemjefojdglgninebh"
+                        target="_blank"
+                        rel="noreferrer"
+                        data-i18n="openStorePage"
+                    ></a>
+                </aside>
             </section>
 
-            <section class="stw-card">
-                <div class="stw-section-head">
+            <div data-stw-element="alert" class="stw-cp-alert-message" role="status" aria-live="polite"></div>
+
+            <section class="stw-cp-section stw-grid-panel">
+                <div class="stw-cp-section-header">
                     <h2 data-i18n="sidebarOptionsTitle"></h2>
-                    <p data-i18n="sidebarOptionsDescription"></p>
+                    <p class="stw-cp-section-description" data-i18n="sidebarOptionsDescription"></p>
                 </div>
 
-                <div class="stw-opt-sidebar-settings">
+                <div class="stw-opt-grouped stw-opt-sidebar-settings">
                     <label class="stw-opt-sidebar-setting">
                         <input type="checkbox" data-stw-sidebar-setting="hideSidebarLiveChannels" disabled />
                         <span data-i18n="hideSidebarLiveChannels"></span>
@@ -54,35 +57,49 @@
                 </div>
             </section>
 
-            <section class="stw-card">
-                <div class="stw-section-head">
-                    <span>
-                        <span class="stw-eyebrow" data-i18n="organization"></span>
-                        <h2 data-i18n="categories"></h2>
-                    </span>
-                    <p data-i18n="categoriesHint"></p>
+            <section class="stw-cp-section stw-grid-panel">
+                <div class="stw-cp-section-header">
+                    <h2 data-i18n="categories"></h2>
+                    <p class="stw-cp-section-description">
+                        <span data-i18n="categoriesDescriptionStart"></span>
+                        <a
+                            href="https://www.twitch.tv/directory/following/channels"
+                            target="_blank"
+                            rel="noreferrer"
+                            class="stw-el-link"
+                            data-i18n="followingChannelsPage"
+                        ></a
+                        >.
+                    </p>
                 </div>
 
-                <form data-stw-element="category-form" class="stw-inline-form">
-                    <label class="stw-input-wrap">
-                        <span class="sr-only" data-i18n="categoryName"></span>
-                        <input
-                            id="stw-category-name"
-                            data-stw-element="category-name"
-                            type="text"
-                            maxlength="40"
-                            data-i18n-placeholder="categoryPlaceholder"
-                            autocomplete="off"
-                        />
-                    </label>
-                    <button type="submit" data-i18n="addCategory"></button>
-                </form>
+                <div class="stw-opt-grouped">
+                    <form data-stw-element="category-form" class="stw-opt-category-toolbar">
+                        <div class="stw-opt-category-toolbar-inner">
+                            <label for="stw-category-name" class="stw-opt-label-text" data-i18n="categoryName"></label>
+                            <span class="stw-opt-label-help" data-i18n="categoriesHint"></span>
+                            <input
+                                id="stw-category-name"
+                                data-stw-element="category-name"
+                                class="stw-form-text-input"
+                                type="text"
+                                maxlength="40"
+                                data-i18n-placeholder="categoryPlaceholder"
+                                autocomplete="off"
+                            />
+                        </div>
+                        <button class="stw-form-button" type="submit" data-i18n="addCategory"></button>
+                    </form>
 
-                <ul data-stw-element="categories-list" class="stw-category-list"></ul>
+                    <p class="stw-opt-category-list-heading"><strong data-i18n="savedCategories"></strong></p>
+                    <ul data-stw-element="categories-list" class="stw-opt-category-list-categories"></ul>
+                    <p class="stw-opt-label-default" data-i18n="deleteCategoryImpact"></p>
+                </div>
             </section>
 
-            <footer><span data-i18n="privacyNote"></span></footer>
+            <footer data-i18n="privacyNote"></footer>
         </main>
+
         <script src="i18n.js"></script>
         <script src="assignmentStorage.js"></script>
         <script src="options.js"></script>

@@ -22,6 +22,9 @@ const STYLE_CLASSES = {
     categoryActions: 'stw-category-actions',
     categoryAction: 'stw-category-action',
     categoryEditor: 'stw-edit-form',
+    textInput: 'stw-form-text-input',
+    formButton: 'stw-form-button',
+    secondaryButton: 'stw-form-button-secondary',
     emptyItem: 'stw-empty',
 };
 
@@ -121,15 +124,17 @@ function createCategoryItem(category, categories, assignments) {
         editor.className = STYLE_CLASSES.categoryEditor;
         editor.dataset.stwElement = CATEGORY_EDITOR_ROLE;
         const input = document.createElement('input');
+        input.className = STYLE_CLASSES.textInput;
         input.value = category.name;
         input.maxLength = 40;
         input.setAttribute('aria-label', getMessage('categoryName'));
         const saveButton = document.createElement('button');
         saveButton.type = 'submit';
-        saveButton.dataset.stwVariant = 'primary';
+        saveButton.className = STYLE_CLASSES.formButton;
         saveButton.textContent = getMessage('save');
         const cancelButton = document.createElement('button');
         cancelButton.type = 'button';
+        cancelButton.className = `${STYLE_CLASSES.formButton} ${STYLE_CLASSES.secondaryButton}`;
         cancelButton.textContent = getMessage('cancel');
         cancelButton.addEventListener('click', () => renderCategories(categories, assignments));
         editor.append(input, saveButton, cancelButton);
@@ -172,7 +177,7 @@ function renderCategories(categories, assignments) {
     if (categories.length === 0) {
         const empty = document.createElement('li');
         empty.className = STYLE_CLASSES.emptyItem;
-        empty.innerHTML = `<span aria-hidden="true">◇</span><strong>${getMessage('noCategories')}</strong><small>${getMessage('noCategoriesHint')}</small>`;
+        empty.textContent = getMessage('noCategories');
         categoriesListElement.append(empty);
         return;
     }
