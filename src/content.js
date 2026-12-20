@@ -4,31 +4,68 @@
 
 const FOLLOWING_CHANNELS_PATH = '/directory/following/channels';
 
-const SIDEBAR_VISIBILITY_CLASSES = {
-    hideSidebarLiveChannels: 'simpletwitch-hide-sidebar-live',
-    hideSidebarRecommendedCategories: 'simpletwitch-hide-sidebar-categories',
-    hideSidebarViewerRecommendations: 'simpletwitch-hide-sidebar-viewer-recommendations',
+const SIDEBAR_VISIBILITY_ATTRIBUTES = {
+    hideSidebarLiveChannels: 'data-stw-hide-sidebar-live',
+    hideSidebarRecommendedCategories: 'data-stw-hide-sidebar-categories',
+    hideSidebarViewerRecommendations: 'data-stw-hide-sidebar-viewer-recommendations',
 };
 const assignmentStorage = globalThis.assignmentStorage;
-const SETTINGS_STORAGE_KEYS = ['categories', ...Object.keys(SIDEBAR_VISIBILITY_CLASSES)];
+const SETTINGS_STORAGE_KEYS = ['categories', ...Object.keys(SIDEBAR_VISIBILITY_ATTRIBUTES)];
 const ALL_CHANNELS_FILTER_ID = '__all__';
 const UNASSIGNED_CHANNELS_FILTER_ID = '__unassigned__';
 
-const CHANNEL_CARD_SELECTOR = '.channel-follow-listing--card';
-const USER_CARD_MODAL_SELECTOR = '[data-a-target="user-card-modal"]';
-const FOLLOWING_CHANNELS_HEADER_SELECTOR = '[data-a-target="following-channels-header"]';
-const PAGE_TOOLBAR_ID = 'simpletwitch-toolbar';
-const SIDEBAR_FILTER_ID = 'simpletwitch-sidebar-filter';
-const SIDEBAR_CHANNEL_LINK_SELECTOR = 'a[data-test-selector="followed-channel"]';
-const CATEGORY_SLOT_CLASS = 'simpletwitch-category-slot';
-const HIDDEN_CHANNEL_CARD_CLASS = 'simpletwitch-card-hidden';
-const HIDDEN_SIDEBAR_CHANNEL_CLASS = 'simpletwitch-sidebar-hidden';
+const TWITCH_SELECTORS = {
+    channelCard: '.channel-follow-listing--card',
+    userCard: '[data-a-target="user-card-modal"]',
+    channelLink: '[data-a-target="user-card-modal"] a[href]',
+    followingHeader: '[data-a-target="following-channels-header"]',
+    followingFallbackHeading: 'h1, h2',
+    main: 'main',
+    followedSidebarLink: 'a[data-test-selector="followed-channel"]',
+    sidebarSection: '.side-nav-section',
+    followedSidebarHeader: '.followed-side-nav-header',
+    expandedSidebarHeader: '[data-a-target="side-nav-header-expanded"]',
+    sidebarCard: '.side-nav-card',
+    paginationTrigger: ':scope > .scrollable-trigger__wrapper',
+    rootScroller: '[data-a-target="root-scroller"]',
+};
+
+const ELEMENT_ATTRIBUTE = 'data-stw-element';
+const ELEMENTS = {
+    categorySlot: 'category-slot',
+    categorySelect: 'category-select',
+    sidebarFilter: 'sidebar-filter',
+    sidebarSelect: 'sidebar-select',
+    toolbar: 'toolbar',
+    filterSelect: 'filter-select',
+    summary: 'summary',
+    status: 'status',
+};
+
+const STYLE_CLASSES = {
+    categorySlot: 'simpletwitch-category-slot',
+    categorySelect: 'simpletwitch-category-select',
+    sidebarFilter: 'simpletwitch-sidebar-filter',
+    sidebarSelect: 'simpletwitch-sidebar-select',
+    toolbar: 'simpletwitch-toolbar',
+    brand: 'simpletwitch-brand',
+    toolbarControls: 'simpletwitch-toolbar-controls',
+    filterLabel: 'simpletwitch-filter-label',
+    filterSelect: 'simpletwitch-filter-select',
+    summary: 'simpletwitch-summary',
+    status: 'simpletwitch-status',
+    manage: 'simpletwitch-manage',
+};
+
+const STATE_ATTRIBUTES = {
+    hiddenChannelCard: 'data-stw-hidden-channel-card',
+    hiddenSidebarChannel: 'data-stw-hidden-sidebar-channel',
+    preloading: 'data-stw-preloading',
+    pinnedContent: 'data-stw-pagination-pinned',
+};
 const CHANNEL_LOAD_RETRY_MS = 1500;
 const CHANNEL_LOAD_IDLE_MS = 6000;
 const PAGINATION_PROBE_MS = 120;
-const PAGINATION_TRIGGER_SELECTOR = '.scrollable-trigger__wrapper';
-const PRELOADING_CLASS = 'simpletwitch-preloading';
-const PINNED_CONTENT_CLASS = 'simpletwitch-pagination-pinned';
 const SCROLL_OFFSET_PROPERTY = '--simpletwitch-pagination-offset';
 
 /**
@@ -49,6 +86,14 @@ function getMessage(key, substitutions) {
     return chrome.i18n.getMessage(key, substitutions) || key;
 }
 
+function elementSelector(element) {
+    return `[${ELEMENT_ATTRIBUTE}="${element}"]`;
+}
+
+const OWNED_ELEMENT_SELECTOR = [ELEMENTS.toolbar, ELEMENTS.sidebarFilter, ELEMENTS.categorySlot]
+    .map(elementSelector)
+    .join(', ');
+
 // Detects the exact Following Channels route independently from Twitch's interface language.
 function isFollowingPage() {
     return window.location.pathname.replace(/\/$/, '') === FOLLOWING_CHANNELS_PATH;
@@ -68,7 +113,7 @@ function getValidCategoryIds() {
 
 // Extracts a language-independent Twitch login from a followed-channel card link.
 function getChannelLoginFromCard(channelCard) {
-    const candidateLinks = channelCard.querySelectorAll(`${USER_CARD_MODAL_SELECTOR} a[href]`);
+    const candidateLinks = channelCard.querySelectorAll(TWITCH_SELECTORS.channelLink);
 
     for (const candidateLink of candidateLinks) {
         try {
@@ -88,7 +133,7 @@ function getChannelLoginFromCard(channelCard) {
 
 // Returns the cards currently loaded by Twitch; later lazy-loaded cards are discovered on the next render.
 function getLoadedChannelCards() {
-    return [...document.querySelectorAll(CHANNEL_CARD_SELECTOR)];
+    return [...document.querySelectorAll(TWITCH_SELECTORS.channelCard)];
 }
 
 // Returns a channel's assigned category only while that category still exists.
@@ -123,8 +168,9 @@ async function setChannelAssignment(channelLogin, categoryId) {
 // Builds the category selector injected at the top of one followed-channel card.
 function createCategorySelect(channelLogin) {
     const categorySelect = document.createElement('select');
-    categorySelect.className = 'simpletwitch-category-select';
-    categorySelect.dataset.channelLogin = channelLogin;
+    categorySelect.className = STYLE_CLASSES.categorySelect;
+    categorySelect.setAttribute(ELEMENT_ATTRIBUTE, ELEMENTS.categorySelect);
+    categorySelect.dataset.stwChannelLogin = channelLogin;
     categorySelect.setAttribute('aria-label', getMessage('categoryForChannel', channelLogin));
     categorySelect.append(createOption('', getMessage('unassigned')));
 
@@ -140,33 +186,36 @@ function createCategorySelect(channelLogin) {
 // Hydrates every currently loaded card and removes selectors entirely when no category exists.
 function renderCards() {
     if (currentSettings.categories.length === 0) {
-        document.querySelectorAll(`.${CATEGORY_SLOT_CLASS}`).forEach((categorySlot) => categorySlot.remove());
+        document
+            .querySelectorAll(elementSelector(ELEMENTS.categorySlot))
+            .forEach((categorySlot) => categorySlot.remove());
         return;
     }
 
     const expectedCategoryIds = ['', ...getSortedCategories().map(({ id }) => id)];
 
     for (const channelCard of getLoadedChannelCards()) {
-        const userCardModal = channelCard.querySelector(USER_CARD_MODAL_SELECTOR);
+        const userCardModal = channelCard.querySelector(TWITCH_SELECTORS.userCard);
         const channelLogin = getChannelLoginFromCard(channelCard);
 
         if (!userCardModal || !channelLogin) {
             continue;
         }
 
-        let categorySlot = channelCard.querySelector(`.${CATEGORY_SLOT_CLASS}`);
+        let categorySlot = channelCard.querySelector(elementSelector(ELEMENTS.categorySlot));
 
         if (!categorySlot) {
             categorySlot = document.createElement('div');
-            categorySlot.className = CATEGORY_SLOT_CLASS;
+            categorySlot.className = STYLE_CLASSES.categorySlot;
+            categorySlot.setAttribute(ELEMENT_ATTRIBUTE, ELEMENTS.categorySlot);
             categorySlot.addEventListener('click', (event) => event.stopPropagation());
             userCardModal.append(categorySlot);
         }
 
-        const existingSelect = categorySlot.querySelector('.simpletwitch-category-select');
+        const existingSelect = categorySlot.querySelector(elementSelector(ELEMENTS.categorySelect));
         const renderedCategoryIds = existingSelect ? [...existingSelect.options].map(({ value }) => value) : [];
         const isSelectCurrent =
-            existingSelect?.dataset.channelLogin === channelLogin &&
+            existingSelect?.dataset.stwChannelLogin === channelLogin &&
             renderedCategoryIds.length === expectedCategoryIds.length &&
             renderedCategoryIds.every((categoryId, index) => categoryId === expectedCategoryIds[index]);
 
@@ -193,13 +242,15 @@ function getFilterOptions() {
 
 // Locates Twitch's followed-channel sidebar section without relying on visible translated labels.
 function getSidebarSection() {
-    return document.querySelector(SIDEBAR_CHANNEL_LINK_SELECTOR)?.closest('.side-nav-section') || null;
+    return (
+        document.querySelector(TWITCH_SELECTORS.followedSidebarLink)?.closest(TWITCH_SELECTORS.sidebarSection) || null
+    );
 }
 
 // Returns the followed-channel links currently rendered in Twitch's virtualized sidebar.
 function getSidebarChannelLinks() {
     const sidebarSection = getSidebarSection();
-    return sidebarSection ? [...sidebarSection.querySelectorAll(SIDEBAR_CHANNEL_LINK_SELECTOR)] : [];
+    return sidebarSection ? [...sidebarSection.querySelectorAll(TWITCH_SELECTORS.followedSidebarLink)] : [];
 }
 
 // Extracts a normalized channel login from a Twitch sidebar link.
@@ -216,11 +267,12 @@ function getChannelLoginFromLink(channelLink) {
 // Creates the compact filter control inserted below Twitch's followed-channel sidebar header.
 function createSidebarFilter() {
     const sidebarFilter = document.createElement('div');
-    sidebarFilter.id = SIDEBAR_FILTER_ID;
-    sidebarFilter.className = 'simpletwitch-sidebar-filter';
+    sidebarFilter.setAttribute(ELEMENT_ATTRIBUTE, ELEMENTS.sidebarFilter);
+    sidebarFilter.className = STYLE_CLASSES.sidebarFilter;
 
     const filterSelect = document.createElement('select');
-    filterSelect.className = 'simpletwitch-sidebar-select';
+    filterSelect.className = STYLE_CLASSES.sidebarSelect;
+    filterSelect.setAttribute(ELEMENT_ATTRIBUTE, ELEMENTS.sidebarSelect);
     filterSelect.setAttribute('aria-label', getMessage('sidebarFilterLabel'));
     filterSelect.addEventListener('change', () => {
         activeFilterId = filterSelect.value;
@@ -236,30 +288,30 @@ function createSidebarFilter() {
 function renderSidebarFilter() {
     const sidebarSection = getSidebarSection();
     if (!sidebarSection) {
-        document.getElementById(SIDEBAR_FILTER_ID)?.remove();
+        document.querySelector(elementSelector(ELEMENTS.sidebarFilter))?.remove();
         return;
     }
 
-    let sidebarFilter = document.getElementById(SIDEBAR_FILTER_ID);
+    let sidebarFilter = document.querySelector(elementSelector(ELEMENTS.sidebarFilter));
     if (!sidebarFilter) {
         sidebarFilter = createSidebarFilter();
         const sidebarHeader =
-            sidebarSection.querySelector('.followed-side-nav-header') || sidebarSection.firstElementChild;
+            sidebarSection.querySelector(TWITCH_SELECTORS.followedSidebarHeader) || sidebarSection.firstElementChild;
         sidebarHeader?.insertAdjacentElement('afterend', sidebarFilter);
     }
 
-    sidebarFilter.hidden = !sidebarSection.querySelector('[data-a-target="side-nav-header-expanded"]');
+    sidebarFilter.hidden = !sidebarSection.querySelector(TWITCH_SELECTORS.expandedSidebarHeader);
 
     const filterOptions = getFilterOptions();
     if (!filterOptions.some(({ id }) => id === activeFilterId)) {
         activeFilterId = ALL_CHANNELS_FILTER_ID;
     }
 
-    const filterSelect = sidebarFilter.querySelector('.simpletwitch-sidebar-select');
+    const filterSelect = sidebarFilter.querySelector(elementSelector(ELEMENTS.sidebarSelect));
     const optionSignature = filterOptions.map(({ id, name }) => `${id}:${name}`).join('|');
-    if (filterSelect.dataset.signature !== optionSignature) {
+    if (filterSelect.dataset.stwSignature !== optionSignature) {
         filterSelect.replaceChildren(...filterOptions.map(({ id, name }) => createOption(id, name)));
-        filterSelect.dataset.signature = optionSignature;
+        filterSelect.dataset.stwSignature = optionSignature;
     }
     filterSelect.value = activeFilterId;
     filterSelect.disabled = currentSettings.categories.length === 0;
@@ -271,36 +323,39 @@ function renderSidebarFilter() {
 
 // Finds a stable insertion point for the page toolbar across Twitch layout experiments.
 function findToolbarAnchor() {
-    const followingChannelsHeader = document.querySelector(FOLLOWING_CHANNELS_HEADER_SELECTOR);
+    const followingChannelsHeader = document.querySelector(TWITCH_SELECTORS.followingHeader);
     if (followingChannelsHeader) {
         return followingChannelsHeader;
     }
 
-    const firstChannelCard = document.querySelector(CHANNEL_CARD_SELECTOR);
-    const mainHeading = firstChannelCard?.closest('main')?.querySelector('h1, h2');
+    const firstChannelCard = document.querySelector(TWITCH_SELECTORS.channelCard);
+    const mainHeading = firstChannelCard
+        ?.closest(TWITCH_SELECTORS.main)
+        ?.querySelector(TWITCH_SELECTORS.followingFallbackHeading);
     return mainHeading || null;
 }
 
 // Builds the Following Channels toolbar containing the shared filter, count, status, and options shortcut.
 function createToolbar() {
     const toolbar = document.createElement('section');
-    toolbar.id = PAGE_TOOLBAR_ID;
-    toolbar.className = 'simpletwitch-toolbar';
+    toolbar.setAttribute(ELEMENT_ATTRIBUTE, ELEMENTS.toolbar);
+    toolbar.className = STYLE_CLASSES.toolbar;
     toolbar.setAttribute('aria-label', getMessage('extensionName'));
 
     const brand = document.createElement('div');
-    brand.className = 'simpletwitch-brand';
+    brand.className = STYLE_CLASSES.brand;
     brand.innerHTML = '<span aria-hidden="true">◆</span><strong>SimpleTwitch</strong>';
 
     const controls = document.createElement('div');
-    controls.className = 'simpletwitch-toolbar-controls';
+    controls.className = STYLE_CLASSES.toolbarControls;
 
     const filterLabel = document.createElement('label');
-    filterLabel.className = 'simpletwitch-filter-label';
+    filterLabel.className = STYLE_CLASSES.filterLabel;
     filterLabel.textContent = getMessage('filterLabel');
 
     const filterSelect = document.createElement('select');
-    filterSelect.className = 'simpletwitch-filter-select';
+    filterSelect.className = STYLE_CLASSES.filterSelect;
+    filterSelect.setAttribute(ELEMENT_ATTRIBUTE, ELEMENTS.filterSelect);
     filterSelect.setAttribute('aria-label', getMessage('filterLabel'));
     filterSelect.addEventListener('change', () => {
         activeFilterId = filterSelect.value;
@@ -310,16 +365,18 @@ function createToolbar() {
     filterLabel.append(filterSelect);
 
     const summary = document.createElement('span');
-    summary.className = 'simpletwitch-summary';
+    summary.className = STYLE_CLASSES.summary;
+    summary.setAttribute(ELEMENT_ATTRIBUTE, ELEMENTS.summary);
     summary.setAttribute('aria-live', 'polite');
 
     const status = document.createElement('span');
-    status.className = 'simpletwitch-status';
+    status.className = STYLE_CLASSES.status;
+    status.setAttribute(ELEMENT_ATTRIBUTE, ELEMENTS.status);
     status.setAttribute('role', 'status');
 
     const manage = document.createElement('button');
     manage.type = 'button';
-    manage.className = 'simpletwitch-manage';
+    manage.className = STYLE_CLASSES.manage;
     manage.textContent = getMessage('manageCategories');
     manage.addEventListener('click', () => chrome.runtime.sendMessage({ type: 'open-options' }));
 
@@ -335,7 +392,7 @@ function renderToolbar() {
         return;
     }
 
-    let toolbar = document.getElementById(PAGE_TOOLBAR_ID);
+    let toolbar = document.querySelector(elementSelector(ELEMENTS.toolbar));
     if (!toolbar) {
         toolbar = createToolbar();
         toolbarAnchor.insertAdjacentElement('afterend', toolbar);
@@ -346,11 +403,11 @@ function renderToolbar() {
         activeFilterId = ALL_CHANNELS_FILTER_ID;
     }
 
-    const filterSelect = toolbar.querySelector('.simpletwitch-filter-select');
+    const filterSelect = toolbar.querySelector(elementSelector(ELEMENTS.filterSelect));
     const optionSignature = filterOptions.map(({ id, name }) => `${id}:${name}`).join('|');
-    if (filterSelect.dataset.signature !== optionSignature) {
+    if (filterSelect.dataset.stwSignature !== optionSignature) {
         filterSelect.replaceChildren(...filterOptions.map(({ id, name }) => createOption(id, name)));
-        filterSelect.dataset.signature = optionSignature;
+        filterSelect.dataset.stwSignature = optionSignature;
     }
     filterSelect.value = activeFilterId;
 }
@@ -379,17 +436,17 @@ function applyFilter() {
             (activeFilterId === UNASSIGNED_CHANNELS_FILTER_ID
                 ? !assignedCategoryId
                 : assignedCategoryId === activeFilterId);
-        channelCard.classList.toggle(HIDDEN_CHANNEL_CARD_CLASS, !shouldShowChannel);
+        channelCard.toggleAttribute(STATE_ATTRIBUTES.hiddenChannelCard, !shouldShowChannel);
         loadedChannelLogins.add(channelLogin);
         loadedChannelCount += 1;
         visibleChannelCount += Number(shouldShowChannel);
     }
 
     const channelList = loadedChannelCards[0]?.parentElement;
-    const paginationTrigger = channelList?.parentElement?.querySelector(`:scope > ${PAGINATION_TRIGGER_SELECTOR}`);
+    const paginationTrigger = channelList?.parentElement?.querySelector(TWITCH_SELECTORS.paginationTrigger);
     updateChannelLoading(channelList, paginationTrigger, loadedChannelLogins);
 
-    const channelCountSummary = document.querySelector(`#${PAGE_TOOLBAR_ID} .simpletwitch-summary`);
+    const channelCountSummary = document.querySelector(elementSelector(ELEMENTS.summary));
     if (channelCountSummary) {
         const summaryText =
             channelLoading?.previousTop !== undefined
@@ -408,7 +465,9 @@ function applyFilter() {
             (activeFilterId === UNASSIGNED_CHANNELS_FILTER_ID
                 ? !assignedCategoryId
                 : assignedCategoryId === activeFilterId);
-        channelLink.closest('.side-nav-card')?.classList.toggle(HIDDEN_SIDEBAR_CHANNEL_CLASS, !shouldShowChannel);
+        channelLink
+            .closest(TWITCH_SELECTORS.sidebarCard)
+            ?.toggleAttribute(STATE_ATTRIBUTES.hiddenSidebarChannel, !shouldShowChannel);
     }
 }
 
@@ -419,7 +478,7 @@ function pinFollowingContent(loading) {
 
     for (let element = channelList; element && element !== scroller; element = element.parentElement) {
         for (let sibling = element.previousElementSibling; sibling; sibling = sibling.previousElementSibling) {
-            sibling.classList.add(PINNED_CONTENT_CLASS);
+            sibling.setAttribute(STATE_ATTRIBUTES.pinnedContent, '');
             pinnedContent.push(sibling);
         }
     }
@@ -429,7 +488,7 @@ function pinFollowingContent(loading) {
         scroller.style.setProperty(SCROLL_OFFSET_PROPERTY, `${scroller.scrollTop - loading.previousTop}px`);
     };
     scroller.addEventListener('scroll', loading.syncScrollOffset, { passive: true });
-    scroller.classList.add(PRELOADING_CLASS);
+    scroller.setAttribute(STATE_ATTRIBUTES.preloading, '');
     loading.syncScrollOffset();
 }
 
@@ -463,10 +522,10 @@ function finishChannelLoading(loading) {
     }
 
     scroller.removeEventListener('scroll', syncScrollOffset);
-    scroller.classList.remove(PRELOADING_CLASS);
+    scroller.removeAttribute(STATE_ATTRIBUTES.preloading);
     scroller.style.removeProperty(SCROLL_OFFSET_PROPERTY);
     for (const element of pinnedContent) {
-        element.classList.remove(PINNED_CONTENT_CLASS);
+        element.removeAttribute(STATE_ATTRIBUTES.pinnedContent);
     }
     loading.syncScrollOffset = undefined;
     loading.pinnedContent = undefined;
@@ -496,7 +555,7 @@ function updateChannelLoading(channelList, trigger, loadedLogins) {
 
     if (channelLoading?.trigger !== trigger || channelLoading.channelList !== channelList) {
         stopChannelLoading();
-        const scroller = trigger.closest('[data-a-target="root-scroller"]');
+        const scroller = trigger.closest(TWITCH_SELECTORS.rootScroller);
         if (!scroller) {
             return;
         }
@@ -533,13 +592,13 @@ function updateChannelLoading(channelList, trigger, loadedLogins) {
 
 // Shows transient assignment feedback in the page toolbar without interrupting navigation.
 function showStatus(text, isError = false) {
-    const statusElement = document.querySelector(`#${PAGE_TOOLBAR_ID} .simpletwitch-status`);
+    const statusElement = document.querySelector(elementSelector(ELEMENTS.status));
     if (!statusElement) {
         return;
     }
 
     statusElement.textContent = text;
-    statusElement.dataset.error = String(isError);
+    statusElement.dataset.stwError = String(isError);
     window.setTimeout(() => {
         if (statusElement.textContent === text) {
             statusElement.textContent = '';
@@ -553,11 +612,11 @@ function showStatus(text, isError = false) {
 
 // Removes page-specific controls and restores Twitch cards when leaving the route.
 function removePageUi() {
-    document.getElementById(PAGE_TOOLBAR_ID)?.remove();
-    document.querySelectorAll(`.${CATEGORY_SLOT_CLASS}`).forEach((categorySlot) => categorySlot.remove());
+    document.querySelector(elementSelector(ELEMENTS.toolbar))?.remove();
+    document.querySelectorAll(elementSelector(ELEMENTS.categorySlot)).forEach((categorySlot) => categorySlot.remove());
     document
-        .querySelectorAll(`.${HIDDEN_CHANNEL_CARD_CLASS}`)
-        .forEach((channelCard) => channelCard.classList.remove(HIDDEN_CHANNEL_CARD_CLASS));
+        .querySelectorAll(`[${STATE_ATTRIBUTES.hiddenChannelCard}]`)
+        .forEach((channelCard) => channelCard.removeAttribute(STATE_ATTRIBUTES.hiddenChannelCard));
 }
 
 // Reconciles the extension UI with the current route, settings, and Twitch-rendered elements.
@@ -593,8 +652,8 @@ function loadSettings(callback) {
             categories: Array.isArray(storedSettings.categories) ? storedSettings.categories : [],
             assignments: assignmentStorage.read(storedSettings),
         };
-        for (const [key, className] of Object.entries(SIDEBAR_VISIBILITY_CLASSES)) {
-            document.documentElement.classList.toggle(className, storedSettings[key] === true);
+        for (const [key, attribute] of Object.entries(SIDEBAR_VISIBILITY_ATTRIBUTES)) {
+            document.documentElement.toggleAttribute(attribute, storedSettings[key] === true);
         }
         callback();
     });
@@ -604,7 +663,7 @@ function loadSettings(callback) {
 function isExtensionOwnedMutation(mutation) {
     const mutationTarget =
         mutation.target.nodeType === Node.ELEMENT_NODE ? mutation.target : mutation.target.parentElement;
-    return Boolean(mutationTarget?.closest(`#${PAGE_TOOLBAR_ID}, #${SIDEBAR_FILTER_ID}, .${CATEGORY_SLOT_CLASS}`));
+    return Boolean(mutationTarget?.closest(OWNED_ELEMENT_SELECTOR));
 }
 
 /**

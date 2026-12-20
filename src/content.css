@@ -2,38 +2,38 @@
  * Filtered Twitch content visibility.
  */
 
-.simpletwitch-card-hidden,
-.simpletwitch-sidebar-hidden {
+[data-stw-hidden-channel-card],
+[data-stw-hidden-sidebar-channel] {
     display: none !important;
 }
 
 /* Use Twitch's accessible section names within the sidebar only. */
-.simpletwitch-hide-sidebar-live
+[data-stw-hide-sidebar-live]
     [data-test-selector='side-nav']
     .side-nav-section:is([aria-label='Live Channels' i], [aria-label='Chaînes en direct' i]),
-.simpletwitch-hide-sidebar-categories
+[data-stw-hide-sidebar-categories]
     [data-test-selector='side-nav']
     .side-nav-section:is([aria-label='Recommended Categories' i], :has(a[href^='/directory/category/'])),
-.simpletwitch-hide-sidebar-viewer-recommendations
+[data-stw-hide-sidebar-viewer-recommendations]
     [data-test-selector='side-nav']
     .side-nav-section:is([aria-label$=' Viewers Also Watch' i], [aria-label*=' regardent aussi' i]) {
     display: none !important;
 }
 
-.simpletwitch-preloading {
+[data-stw-preloading] {
     overflow-anchor: none;
     scrollbar-color: transparent transparent;
 }
 
 /* Keep the native grid height while grouping the matching cards at the top. */
-.simpletwitch-preloading .simpletwitch-card-hidden {
+[data-stw-preloading] [data-stw-hidden-channel-card] {
     display: revert !important;
     visibility: hidden;
     order: 1;
 }
 
-.simpletwitch-preloading .simpletwitch-pagination-pinned,
-.simpletwitch-preloading .channel-follow-listing--card:not(.simpletwitch-card-hidden) {
+[data-stw-preloading] [data-stw-pagination-pinned],
+[data-stw-preloading] .channel-follow-listing--card:not([data-stw-hidden-channel-card]) {
     translate: 0 var(--simpletwitch-pagination-offset, 0px);
 }
 
@@ -168,7 +168,7 @@
     white-space: nowrap;
 }
 
-.simpletwitch-status[data-error='true'] {
+.simpletwitch-status[data-stw-error='true'] {
     color: #e91916;
 }
 
