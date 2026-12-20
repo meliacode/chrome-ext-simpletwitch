@@ -18,7 +18,7 @@
   "content_scripts": [
     {
       "matches": ["https://www.twitch.tv/*"],
-      "js": ["assignmentStorage.js", "followingPagination.js", "content.js"],
+      "js": ["i18n.js", "assignmentStorage.js", "followingPagination.js", "content.js"],
       "css": ["content.css"]
     }
   ]

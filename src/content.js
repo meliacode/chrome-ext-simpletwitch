@@ -9,6 +9,7 @@ const SIDEBAR_VISIBILITY_ATTRIBUTES = {
     hideSidebarRecommendedCategories: 'data-stw-hide-sidebar-categories',
     hideSidebarViewerRecommendations: 'data-stw-hide-sidebar-viewer-recommendations',
 };
+const { getMessage } = globalThis.extensionI18n;
 const assignmentStorage = globalThis.assignmentStorage;
 const SETTINGS_STORAGE_KEYS = ['categories', ...Object.keys(SIDEBAR_VISIBILITY_ATTRIBUTES)];
 const ALL_CHANNELS_FILTER_ID = '__all__';
@@ -72,11 +73,6 @@ const pagination = globalThis.createFollowingPagination(isFollowingPage, schedul
 /**
  * General localization, route, and category helpers.
  */
-
-// Resolves an English extension message and falls back to its key when it is missing.
-function getMessage(key, substitutions) {
-    return chrome.i18n.getMessage(key, substitutions) || key;
-}
 
 // Builds a selector for a SimpleTwitch element role.
 function elementSelector(element) {

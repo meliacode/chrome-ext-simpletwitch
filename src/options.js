@@ -2,6 +2,7 @@
  * Options-page DOM references.
  */
 
+const { getMessage, localizePage } = globalThis.extensionI18n;
 const assignmentStorage = globalThis.assignmentStorage;
 
 const CATEGORY_EDITOR_ROLE = 'category-editor';
@@ -33,23 +34,6 @@ const sidebarSettingInputs = [...document.querySelectorAll(DOM_SELECTORS.sidebar
 /**
  * Localization and user feedback.
  */
-
-// Resolves an English extension message and falls back to its key when it is missing.
-function getMessage(key, substitutions) {
-    return chrome.i18n.getMessage(key, substitutions) || key;
-}
-
-// Applies localized strings and metadata to the static options-page markup.
-function localizePage() {
-    document.documentElement.lang = 'en';
-    document.title = getMessage('optionsTitle');
-    document.querySelectorAll('[data-i18n]').forEach((element) => {
-        element.textContent = getMessage(element.dataset.i18n);
-    });
-    document.querySelectorAll('[data-i18n-placeholder]').forEach((element) => {
-        element.placeholder = getMessage(element.dataset.i18nPlaceholder);
-    });
-}
 
 // Displays a temporary success or error message without blocking the category workflow.
 function showAlert(text, state = 'success') {
@@ -241,6 +225,7 @@ for (const input of sidebarSettingInputs) {
 
 // Initializes the localized page and its first settings snapshot.
 localizePage();
+document.title = getMessage('optionsTitle');
 document.querySelector(DOM_SELECTORS.version).textContent = `v${chrome.runtime.getManifest().version}`;
 readSettings(({ categories, assignments }) => {
     renderCategories(categories, assignments);
