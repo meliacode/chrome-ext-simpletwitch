@@ -1,9 +1,9 @@
-# SimpleTwitch 0.3.2 — Chrome Web Store submission
+# SimpleTwitch 0.4.0 — Chrome Web Store submission
 
 ## Package
 
-- Upload: `simpletwitch-v0.3.2.zip`
-- Version: `0.3.2`
+- Upload: `simpletwitch-v0.4.0.zip`
+- Version: `0.4.0`
 - Manifest: Manifest V3
 - Language: English
 
@@ -29,12 +29,12 @@ Key features:
 - Assign categories from Twitch followed-channel cards.
 - Filter the Following Channels page and left sidebar together.
 - Show all channels or only unassigned channels.
-- Keep filters working as Twitch loads more channels.
-- Disable categorization without deleting saved settings.
+- Find matches as Twitch loads more channels in the background.
+- Hide Live Channels, Recommended Categories, and Viewers Also Watch independently.
 
 ## What's new
 
-Version 0.3.2 synchronizes the release metadata, refreshes the Chrome Web Store visuals, and packages the current filtering and progressive-loading improvements for publication.
+Customize the Twitch sidebar, see more matching channels load without a jump in the page, and manage categories from the refreshed Options page. Existing assignments migrate automatically to compact local storage.
 
 ## Privacy tab
 
@@ -44,7 +44,7 @@ Organize and filter the Twitch channels the user follows with locally stored cus
 
 **Storage permission justification**
 
-Stores the enabled setting, user-created category names, and mappings between Twitch channel logins and category IDs locally in the browser so the extension can preserve the user's organization between visits.
+Stores sidebar visibility preferences, user-created category names, and channel-to-category assignments locally in the browser so the extension can preserve the user's organization between visits.
 
 **Host access justification**
 
@@ -65,12 +65,12 @@ Use the public URL for `PRIVACY_POLICIES.md` in the repository root.
 ## Test instructions
 
 1. Install the submitted package and open the extension's Options page.
-2. Confirm categorization is enabled and create two categories.
+2. Create two categories and choose which Twitch sidebar sections to hide.
 3. Sign in to Twitch with an account that follows at least two channels.
 4. Open `https://www.twitch.tv/directory/following/channels`.
 5. Assign categories from the selectors on channel cards.
 6. Use the SimpleTwitch page filter and confirm the left sidebar uses the same filter.
-7. Choose Unassigned and All channels, then scroll to confirm newly loaded cards receive selectors.
+7. Choose a category and confirm later matches appear without moving the visible page. Switch to Unassigned and All channels to verify the other filter modes.
 
 No dedicated extension account or test credentials are required. A Twitch account with followed channels is required to exercise the feature.
 

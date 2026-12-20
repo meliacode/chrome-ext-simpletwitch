@@ -4,6 +4,8 @@ All notable changes to SimpleTwitch are documented here.
 
 ## Unreleased
 
+## 0.4.0 — 2026-12-20
+
 - Make Twitch integration active whenever the extension is enabled and add a Feedback link in Options.
 - Add independent visibility preferences for Live Channels, Recommended Categories, and Viewers Also Watch.
 - Load more matching channels while keeping the filtered results visible in place.
