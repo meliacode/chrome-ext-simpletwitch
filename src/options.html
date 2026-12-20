@@ -13,13 +13,13 @@
                 <div>
                     <div class="stw-title-row">
                         <h1>SimpleTwitch</h1>
-                        <span id="stw-version" class="stw-version"></span>
+                        <span data-stw-element="version" class="stw-version"></span>
                     </div>
                     <p class="stw-lead" data-i18n="optionsLead"></p>
                 </div>
             </header>
 
-            <div id="stw-alert" class="stw-alert" role="status" aria-live="polite"></div>
+            <div data-stw-element="alert" class="stw-alert" role="status" aria-live="polite"></div>
 
             <section class="stw-card">
                 <h2 data-i18n="feedbackTitle"></h2>
@@ -40,15 +40,15 @@
 
                 <div class="stw-opt-sidebar-settings">
                     <label class="stw-opt-sidebar-setting">
-                        <input type="checkbox" data-sidebar-setting="hideSidebarLiveChannels" disabled />
+                        <input type="checkbox" data-stw-sidebar-setting="hideSidebarLiveChannels" disabled />
                         <span data-i18n="hideSidebarLiveChannels"></span>
                     </label>
                     <label class="stw-opt-sidebar-setting">
-                        <input type="checkbox" data-sidebar-setting="hideSidebarRecommendedCategories" disabled />
+                        <input type="checkbox" data-stw-sidebar-setting="hideSidebarRecommendedCategories" disabled />
                         <span data-i18n="hideSidebarRecommendedCategories"></span>
                     </label>
                     <label class="stw-opt-sidebar-setting">
-                        <input type="checkbox" data-sidebar-setting="hideSidebarViewerRecommendations" disabled />
+                        <input type="checkbox" data-stw-sidebar-setting="hideSidebarViewerRecommendations" disabled />
                         <span data-i18n="hideSidebarViewerRecommendations"></span>
                     </label>
                 </div>
@@ -63,11 +63,12 @@
                     <p data-i18n="categoriesHint"></p>
                 </div>
 
-                <form id="stw-category-form" class="stw-inline-form">
+                <form data-stw-element="category-form" class="stw-inline-form">
                     <label class="stw-input-wrap">
                         <span class="sr-only" data-i18n="categoryName"></span>
                         <input
                             id="stw-category-name"
+                            data-stw-element="category-name"
                             type="text"
                             maxlength="40"
                             data-i18n-placeholder="categoryPlaceholder"
@@ -77,7 +78,7 @@
                     <button type="submit" data-i18n="addCategory"></button>
                 </form>
 
-                <ul id="stw-categories-list" class="stw-category-list"></ul>
+                <ul data-stw-element="categories-list" class="stw-category-list"></ul>
             </section>
 
             <footer><span data-i18n="privacyNote"></span></footer>

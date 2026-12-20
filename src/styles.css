@@ -151,7 +151,7 @@ footer {
     color: #bf94ff;
 }
 
-.stw-alert[data-state='error'] {
+.stw-alert[data-stw-alert-state='error'] {
     background: rgba(255, 130, 128, 0.1);
     color: var(--danger);
 }
@@ -291,7 +291,7 @@ footer {
 }
 
 .stw-inline-form button,
-.stw-edit-form button[data-variant='primary'] {
+.stw-edit-form button[data-stw-variant='primary'] {
     border-color: var(--purple);
     background: var(--purple);
     color: white;
@@ -300,7 +300,7 @@ footer {
 }
 
 .stw-inline-form button:hover,
-.stw-edit-form button[data-variant='primary']:hover {
+.stw-edit-form button[data-stw-variant='primary']:hover {
     border-color: var(--purple-hover);
     background: var(--purple-hover);
 }
@@ -348,7 +348,7 @@ footer {
     background: #2b2b31;
 }
 
-.stw-category-action[data-variant='danger'] {
+.stw-category-action[data-stw-variant='danger'] {
     color: var(--danger);
 }
 

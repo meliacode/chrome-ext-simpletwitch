@@ -4,11 +4,31 @@
 
 const assignmentStorage = globalThis.assignmentStorage;
 
-const alertElement = document.getElementById('stw-alert');
-const categoriesListElement = document.getElementById('stw-categories-list');
-const categoryFormElement = document.getElementById('stw-category-form');
-const categoryNameElement = document.getElementById('stw-category-name');
-const sidebarSettingInputs = [...document.querySelectorAll('[data-sidebar-setting]')];
+const CATEGORY_EDITOR_ROLE = 'category-editor';
+const DOM_SELECTORS = {
+    alert: '[data-stw-element="alert"]',
+    version: '[data-stw-element="version"]',
+    categoriesList: '[data-stw-element="categories-list"]',
+    categoryForm: '[data-stw-element="category-form"]',
+    categoryName: '[data-stw-element="category-name"]',
+    categoryEditor: `[data-stw-element="${CATEGORY_EDITOR_ROLE}"]`,
+    sidebarSetting: '[data-stw-sidebar-setting]',
+};
+
+const STYLE_CLASSES = {
+    categoryItem: 'stw-category-item',
+    categoryDetails: 'stw-category-details',
+    categoryActions: 'stw-category-actions',
+    categoryAction: 'stw-category-action',
+    categoryEditor: 'stw-edit-form',
+    emptyItem: 'stw-empty',
+};
+
+const alertElement = document.querySelector(DOM_SELECTORS.alert);
+const categoriesListElement = document.querySelector(DOM_SELECTORS.categoriesList);
+const categoryFormElement = document.querySelector(DOM_SELECTORS.categoryForm);
+const categoryNameElement = document.querySelector(DOM_SELECTORS.categoryName);
+const sidebarSettingInputs = [...document.querySelectorAll(DOM_SELECTORS.sidebarSetting)];
 
 /**
  * Localization and user feedback.
@@ -34,11 +54,11 @@ function localizePage() {
 // Displays a temporary success or error message without blocking the category workflow.
 function showAlert(text, state = 'success') {
     alertElement.textContent = text;
-    alertElement.dataset.state = state;
+    alertElement.dataset.stwAlertState = state;
     window.clearTimeout(showAlert.timeoutId);
     showAlert.timeoutId = window.setTimeout(() => {
         alertElement.textContent = '';
-        delete alertElement.dataset.state;
+        delete alertElement.dataset.stwAlertState;
     }, 3500);
 }
 
@@ -90,10 +110,10 @@ function countAssignments(assignments, categoryIdToCount) {
 // Builds one category row and wires its rename and delete actions to current stored state.
 function createCategoryItem(category, categories, assignments) {
     const item = document.createElement('li');
-    item.className = 'stw-category-item';
+    item.className = STYLE_CLASSES.categoryItem;
 
     const details = document.createElement('div');
-    details.className = 'stw-category-details';
+    details.className = STYLE_CLASSES.categoryDetails;
     const name = document.createElement('strong');
     name.textContent = category.name;
     const count = document.createElement('small');
@@ -101,27 +121,28 @@ function createCategoryItem(category, categories, assignments) {
     details.append(name, count);
 
     const actions = document.createElement('div');
-    actions.className = 'stw-category-actions';
+    actions.className = STYLE_CLASSES.categoryActions;
     const rename = document.createElement('button');
     rename.type = 'button';
-    rename.className = 'stw-category-action';
+    rename.className = STYLE_CLASSES.categoryAction;
     rename.textContent = getMessage('rename');
     const remove = document.createElement('button');
     remove.type = 'button';
-    remove.className = 'stw-category-action';
-    remove.dataset.variant = 'danger';
+    remove.className = STYLE_CLASSES.categoryAction;
+    remove.dataset.stwVariant = 'danger';
     remove.textContent = getMessage('delete');
 
     rename.addEventListener('click', () => {
         const editor = document.createElement('form');
-        editor.className = 'stw-edit-form';
+        editor.className = STYLE_CLASSES.categoryEditor;
+        editor.dataset.stwElement = CATEGORY_EDITOR_ROLE;
         const input = document.createElement('input');
         input.value = category.name;
         input.maxLength = 40;
         input.setAttribute('aria-label', getMessage('categoryName'));
         const saveButton = document.createElement('button');
         saveButton.type = 'submit';
-        saveButton.dataset.variant = 'primary';
+        saveButton.dataset.stwVariant = 'primary';
         saveButton.textContent = getMessage('save');
         const cancelButton = document.createElement('button');
         cancelButton.type = 'button';
@@ -166,7 +187,7 @@ function renderCategories(categories, assignments) {
 
     if (categories.length === 0) {
         const empty = document.createElement('li');
-        empty.className = 'stw-empty';
+        empty.className = STYLE_CLASSES.emptyItem;
         empty.innerHTML = `<span aria-hidden="true">◇</span><strong>${getMessage('noCategories')}</strong><small>${getMessage('noCategoriesHint')}</small>`;
         categoriesListElement.append(empty);
         return;
@@ -202,7 +223,7 @@ categoryFormElement.addEventListener('submit', (event) => {
 });
 
 for (const input of sidebarSettingInputs) {
-    const key = input.dataset.sidebarSetting;
+    const key = input.dataset.stwSidebarSetting;
     input.addEventListener('change', async () => {
         try {
             await chrome.storage.local.set({ [key]: input.checked });
@@ -220,17 +241,17 @@ for (const input of sidebarSettingInputs) {
 
 // Initializes the localized page and its first settings snapshot.
 localizePage();
-document.getElementById('stw-version').textContent = `v${chrome.runtime.getManifest().version}`;
+document.querySelector(DOM_SELECTORS.version).textContent = `v${chrome.runtime.getManifest().version}`;
 readSettings(({ categories, assignments }) => {
     renderCategories(categories, assignments);
 });
 
 // Missing sidebar preferences default to showing Twitch's sections.
 chrome.storage.local.get(
-    sidebarSettingInputs.map((input) => input.dataset.sidebarSetting),
+    sidebarSettingInputs.map((input) => input.dataset.stwSidebarSetting),
     (stored) => {
         for (const input of sidebarSettingInputs) {
-            input.checked = stored[input.dataset.sidebarSetting] === true;
+            input.checked = stored[input.dataset.stwSidebarSetting] === true;
             input.disabled = false;
         }
     }
@@ -243,7 +264,7 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
     }
 
     for (const input of sidebarSettingInputs) {
-        const change = changes[input.dataset.sidebarSetting];
+        const change = changes[input.dataset.stwSidebarSetting];
         if (change) {
             input.checked = change.newValue === true;
         }
@@ -254,7 +275,7 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
     }
 
     readSettings(({ categories, assignments }) => {
-        if (!document.querySelector('.stw-edit-form')) {
+        if (!document.querySelector(DOM_SELECTORS.categoryEditor)) {
             renderCategories(categories, assignments);
         }
     });
